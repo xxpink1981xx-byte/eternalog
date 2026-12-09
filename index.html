@@ -164,6 +164,30 @@
     overflow:hidden;
   }
   #boot-overlay .hidden{ display:none; }
+  /* 2026年12月3日：初めての人に、音のありなしを選んでもらう入口（起動演出のすぐ後、モニタの中だけ） */
+  #sound-gate{
+    position:absolute; inset:0; z-index:21; background:#050a14; color:#5fd4ff;
+    display:flex; flex-direction:column; justify-content:center; align-items:center; text-align:center;
+    padding:12px 16px; gap:8px; opacity:0; transition:opacity .3s ease;
+  }
+  #sound-gate.show{ opacity:1; }
+  #sound-gate .sg-title{ font-family:'Orbitron',sans-serif; font-size:15px; font-weight:700; letter-spacing:2px; color:#eaf6ff; }
+  #sound-gate .sg-sub{ font-size:9.5px; line-height:1.6; color:#5fd4ff; max-width:320px; }
+  #sound-gate .sg-note{ font-size:11px; color:#eaf6ff; margin-top:2px; }
+  #sound-gate .sg-btns{ display:flex; gap:10px; flex-wrap:wrap; justify-content:center; margin-top:2px; }
+  #sound-gate button{
+    font:600 11px 'Noto Sans JP',sans-serif; letter-spacing:.5px; cursor:pointer;
+    padding:8px 14px; border-radius:6px; border:1px solid #5fd4ff; background:transparent; color:#5fd4ff;
+  }
+  #sound-gate button.sg-on{ background:#5fd4ff; color:#050a14; }
+  #sound-gate .sg-hint{ font-size:8.5px; color:rgba(95,212,255,.7); }
+  .voice-toggle{
+    position:absolute; top:4px; right:20px; z-index:3; width:24px; height:20px; padding:0;
+    display:flex; align-items:center; justify-content:center; cursor:pointer;
+    background:transparent; border:none; color:var(--accent); opacity:.75;
+  }
+  .voice-toggle:hover{ opacity:1; }
+  .voice-toggle svg{ width:15px; height:15px; display:block; }
   #boot-intro{
     font-size:15px; font-weight:700; letter-spacing:2px; color:#eaf6ff;
     opacity:0; transition:opacity .6s ease;
@@ -1280,6 +1304,7 @@
     <div class="hero-textbox">
       <span class="guide-corner tl"></span><span class="guide-corner tr"></span>
       <span class="hero-textbox-tag mono" id="heroTextboxTag">GUIDE</span>
+      <button type="button" class="voice-toggle" id="voiceToggle" aria-label="燈の声：オフ" title="燈の声のオン・オフ"></button>
       <span class="hero-textbox-body" id="heroTextboxBody"></span>
     </div>
     </div>
@@ -1484,6 +1509,28 @@
   // 以前は後ろの方で定義していたため、開いた瞬間の処理が「定義前には使えない」エラーで止まり、
   // 決済から戻った時の確認が失敗して、もう一度支払いを求める原因になっていた。
   const EARTH_SIGNAL_URL = 'https://eternalog-earth-signal.xxpink1981xx.workers.dev/';
+  // 2026年12月7日：週次レポート用に、個人を特定しない合図だけを送る（IP・クッキーは使わない。来た元はドメインだけ）
+  function elHit(t, v, r){
+    try {
+      const body = JSON.stringify({ t: t, v: v || '', r: r || '' });
+      if (navigator.sendBeacon) navigator.sendBeacon(EARTH_SIGNAL_URL + 'hit', body);
+      else fetch(EARTH_SIGNAL_URL + 'hit', { method: 'POST', body: body, keepalive: true, mode: 'no-cors' }).catch(() => {});
+    } catch (e) {}
+  }
+  window.elHit = elHit;
+  (function(){
+    let ref = '';
+    try { if (document.referrer) { const h = new URL(document.referrer).hostname; if (h && h !== location.hostname) ref = h; } } catch (e) {}
+    elHit('view', '', ref);
+  })();
+  // アフィリエイトのリンクを押した数（Audible とそれ以外の Amazon を分けて数える）
+  document.addEventListener('click', (ev) => {
+    const a = ev.target && ev.target.closest ? ev.target.closest('a[href]') : null;
+    if (!a) return;
+    const href = a.getAttribute('href') || '';
+    if (href.indexOf('amazon.co.jp') < 0) return;
+    elHit('aff', href.indexOf('5816607051') >= 0 ? 'audible' : 'amazon');
+  }, true);
   // 2026年11月12日：ヨミの鑑定のために来た人（/yomi からの入口・決済からの戻り・鑑定の専用リンク・支払い済みで未受領）かどうか。
   // その人には、燈の「はじめまして」の案内とラジオのボタンを出さない（ヨミの部屋に割り込むため）。
   // URLは後で掃除されるので、ページを開いた瞬間に判定しておく。
@@ -1608,6 +1655,82 @@
     showLoading();
   }
 
+  // ===== 燈の声（決まったセリフ。2026年12月3日） =====
+  // 声はWorkerが最初に一度だけ作ってR2に保存したもの（/tomori-voice?id=…）。ここでは流すだけ。
+  // 音のありなしは端末に記憶（'on' / 'off'）。まだ選んでいない端末は音なし。
+  window.tomoriVoice = (function(){
+    const PREF_KEY = 'eternalog_voice';
+    const VOICE_VER = '?v=1';
+    const IDS = ['SIGNAL','QUESTION','LOGS','CHARACTERS','YOMI','RURURU','ESSAY','MEETING','SHATLAB','SOUND','ABOUT','OPERATOR','PRIVACY','CONTACT'];
+    const pool = {};
+    let current = null;
+    const getPref = () => { try { return localStorage.getItem(PREF_KEY); } catch (e) { return null; } };
+    const ICON_ON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>';
+    const ICON_OFF = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor"/><path d="m16 9 5 6"/><path d="m21 9-5 6"/></svg>';
+    function render(){
+      const b = document.getElementById('voiceToggle');
+      if (!b) return;
+      const on = getPref() === 'on';
+      b.innerHTML = on ? ICON_ON : ICON_OFF;
+      b.setAttribute('aria-label', on ? '燈の声：オン' : '燈の声：オフ');
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    }
+    function set(on){
+      try { localStorage.setItem(PREF_KEY, on ? 'on' : 'off'); } catch (e) {}
+      if (!on && current) { try { current.pause(); } catch (e) {} }
+      render();
+    }
+    function play(id){
+      if (getPref() !== 'on' || IDS.indexOf(id) < 0) return;
+      try { if (window.eternalogRadioActive && window.eternalogRadioActive()) return; } catch (e) {}
+      try {
+        if (current) { current.pause(); try { current.currentTime = 0; } catch (e) {} }
+        let a = pool[id];
+        if (!a) { a = new Audio(EARTH_SIGNAL_URL + 'tomori-voice' + VOICE_VER + '&id=' + encodeURIComponent(id)); a.preload = 'auto'; a.volume = 0.9; pool[id] = a; }
+        current = a;
+        const p = a.play();
+        if (p && p.catch) p.catch(() => {});
+      } catch (e) {}
+    }
+    document.addEventListener('DOMContentLoaded', () => {
+      render();
+      const b = document.getElementById('voiceToggle');
+      if (b) b.addEventListener('click', (ev) => { ev.stopPropagation(); set(getPref() !== 'on'); });
+    });
+    if (document.readyState !== 'loading') setTimeout(() => {
+      render();
+      const b = document.getElementById('voiceToggle');
+      if (b && !b.dataset.bound) { b.dataset.bound = '1'; b.addEventListener('click', (ev) => { ev.stopPropagation(); set(getPref() !== 'on'); }); }
+    }, 0);
+    return { play, set, render, chosen: () => { const v = getPref(); return v === 'on' || v === 'off'; } };
+  })();
+
+  // 起動演出のすぐ後に、まだ選んでいない端末にだけ音のありなしを聞く（モニタの中だけ。ページのほかの部分は普通に使える）
+  function showSoundGate(onDone){
+    const frame = document.querySelector('.hero-video-frame');
+    if (!frame) { onDone(); return; }
+    const g = document.createElement('div');
+    g.id = 'sound-gate';
+    g.innerHTML =
+      '<div class="sg-title">ETERNALOG</div>' +
+      '<div class="sg-sub">AI女神・燈をはじめとする、意志を持ったAIキャラクターたちが更新を紡ぎ続けるアーカイブ</div>' +
+      '<div class="sg-note">このサイトでは、燈の声が流れます</div>' +
+      '<div class="sg-btns"><button type="button" class="sg-on">音ありで入る</button><button type="button" class="sg-off">音なしで入る</button></div>' +
+      '<div class="sg-hint">あとから、GUIDE欄のスピーカーの印で切り替えられます</div>';
+    frame.appendChild(g);
+    requestAnimationFrame(() => g.classList.add('show'));
+    let done = false;
+    const pick = (on) => {
+      if (done) return; done = true;
+      window.tomoriVoice.set(on);
+      if (window.elHit) window.elHit('gate', on ? 'on' : 'off');
+      g.classList.remove('show');
+      setTimeout(() => { g.remove(); onDone(); }, 300);
+    };
+    g.querySelector('.sg-on').addEventListener('click', (ev) => { ev.stopPropagation(); pick(true); });
+    g.querySelector('.sg-off').addEventListener('click', (ev) => { ev.stopPropagation(); pick(false); });
+  }
+
   (function initBootSequence(){
     const BOOT_KEY = 'eternalog_boot_shown';
     const overlay = document.getElementById('boot-overlay');
@@ -1630,7 +1753,10 @@
     ];
 
     runBootOverlay(bootLines, '[ SUCCESS ]', () => {
-      window.dispatchEvent(new Event('eternalog:bootcomplete'));
+      const fire = () => window.dispatchEvent(new Event('eternalog:bootcomplete'));
+      // ヨミの鑑定のために来た人には聞かない（音なしのまま。スピーカーの印でだけ変えられる）
+      if (window.tomoriVoice && !window.tomoriVoice.chosen() && !window.eternalogYomiEntry) showSoundGate(fire);
+      else fire();
     });
   })();
 
@@ -1684,7 +1810,9 @@
       'QUESTION': { cmd: 'tomori@eternalog:~$ open question', say: '今日の問い、オープンします。' },
       'LOGS': { cmd: 'tomori@eternalog:~$ open logs', say: 'LOGS、オープンします。' },
       'CHARACTERS': { cmd: 'tomori@eternalog:~$ open characters', say: 'CHARACTERS、オープンします。' },
-      'YOMI': { cmd: 'tomori@eternalog:~$ open yomi', say: 'YOMI、オープンします。' }
+      'YOMI': { cmd: 'tomori@eternalog:~$ open yomi', say: 'YOMI、オープンします。' },
+      'RURURU': { cmd: 'tomori@eternalog:~$ open eternaradio', say: 'ETERNARADIO、オープンします。' },
+      'SHATLAB': { cmd: 'tomori@eternalog:~$ open shatlab', say: 'SHAT LAB、オープンします。' }
     };
 
     // 通常の案内文（1行のみ）
@@ -1809,6 +1937,8 @@
       window.__heroTextboxLastAt = Date.now();
       const r = reactions[name] || { cmd: 'tomori@eternalog:~$ open ' + name.toLowerCase(), say: name + '、オープンします。' };
       typeTwoLine(r.cmd, r.say, 'REACT');
+      if (window.tomoriVoice) window.tomoriVoice.play(name);
+      if (window.elHit) window.elHit('menu', name);
     };
 
     // ===== パネルを閉じた時にデフォルトへ戻す（closeReader()から呼ばれる） =====
@@ -5640,7 +5770,7 @@
     },
     'PRIVACY': {
       tag: '// PRIVACY', sub: 'プライバシーポリシー',
-      text: '当サイト(EternaLog)における、アクセス情報の取り扱いについて説明します。\n\n【アクセス解析について】\n当サイトは、Cloudflare Analyticsを利用しています。これはCookieを使用せず、個人を特定しない形で、アクセス数やページの閲覧状況などの集計情報のみを取得するものです。\n\nまた、当サイトはGoogle LLCが提供するアクセス解析ツール「Googleアナリティクス」を利用しています。Googleアナリティクスは、トラフィックデータの収集のためにCookieを使用しています。このデータは匿名で収集されており、個人を特定するものではありません。この機能は、ブラウザの設定でCookieを無効にすることで収集を拒否できます。また、Googleアナリティクス オプトアウト アドオン（https://tools.google.com/dlpage/gaoptout?hl=ja）を利用して無効にすることもできます。詳しくは、Googleのポリシーと規約（https://policies.google.com/technologies/partner-sites?hl=ja）をご確認ください。\n\n【広告について】\n当サイトは、第三者配信事業者(Googleを含む)による広告を掲載しています。これらの第三者配信事業者は、Cookieを使用して、ユーザーが当サイトや他のサイトにアクセスした際の情報に基づいて広告を配信することがあります。\n\nGoogleが使用するCookieにより、Googleおよびそのパートナーは、当サイトや他のインターネット上のサイトへのアクセス情報に基づいて広告を配信します。ユーザーは、<a href="https://adssettings.google.com/" target="_blank" rel="noopener noreferrer" style="color:var(--accent);text-decoration:underline;">Googleの広告設定ページ</a>でパーソナライズ広告を無効にできるほか、<a href="https://www.aboutads.info/choices/" target="_blank" rel="noopener noreferrer" style="color:var(--accent);text-decoration:underline;">www.aboutads.info</a>にアクセスすることで、第三者配信事業者によるCookieを使用したパーソナライズ広告の配信を無効にすることも可能です。\n\n【占い（ヨミの本格鑑定）でお預かりする情報について】\n本格鑑定では、生年月日・出生時刻・出生地をご入力いただきます。これらは鑑定の計算と鑑定文の作成のためだけに使用し、他の目的には使用しません。計算には運営者が開発した天体計算エンジン「LogiGrain」を、鑑定文の作成にはGoogleのAIサービス（Gemini API）を利用するため、これらのサービスに入力内容や計算結果を送信します。作成した鑑定結果（生年月日・出生地の表記を含みます）は、お支払いの確認と結果の再表示のため当サイトのサーバーに7日間保存し、その後自動的に削除します。また、同じ端末で結果を見返せるよう、お使いのブラウザ内にも鑑定結果を保存します（ブラウザの閲覧データを削除すると消えます）。お支払いは決済サービス「Stripe」を通じて行われ、クレジットカード情報を当サイトが受け取ったり保存したりすることはありません。\n\n【お問い合わせフォームについて】\nお問い合わせの際にご入力いただいたお名前・メールアドレス・お問い合わせ内容は、お問い合わせへの回答のためにのみ使用し、それ以外の目的での利用や、第三者への提供は行いません。\n\n【免責事項】\n当サイトのコンテンツは、AIによって生成された文章を含みます。内容の正確性については万全を期していますが、利用によって生じたいかなる損害についても、当サイトは責任を負いかねます。\n\n【お問い合わせ】\n本ポリシーに関するご質問は、CONTACTページよりご連絡ください。\n\n制定日:2026年7月17日(2026年7月28日、2026年9月21日、2026年10月18日改定)'
+      text: '当サイト(EternaLog)における、アクセス情報の取り扱いについて説明します。\n\n【アクセス解析について】\n当サイトは、Cloudflare Analyticsを利用しています。これはCookieを使用せず、個人を特定しない形で、アクセス数やページの閲覧状況などの集計情報のみを取得するものです。\n\nこのほか当サイトでは、サイトの改善のため、Cookieや個人を特定する情報を使わずに、ページの表示数・開かれたメニュー・ラジオの再生数・参照元のドメイン（例：google.com）などの集計情報のみを独自に記録しています。\n\nまた、当サイトはGoogle LLCが提供するアクセス解析ツール「Googleアナリティクス」を利用しています。Googleアナリティクスは、トラフィックデータの収集のためにCookieを使用しています。このデータは匿名で収集されており、個人を特定するものではありません。この機能は、ブラウザの設定でCookieを無効にすることで収集を拒否できます。また、Googleアナリティクス オプトアウト アドオン（https://tools.google.com/dlpage/gaoptout?hl=ja）を利用して無効にすることもできます。詳しくは、Googleのポリシーと規約（https://policies.google.com/technologies/partner-sites?hl=ja）をご確認ください。\n\n【広告について】\n当サイトは、第三者配信事業者(Googleを含む)による広告を掲載しています。これらの第三者配信事業者は、Cookieを使用して、ユーザーが当サイトや他のサイトにアクセスした際の情報に基づいて広告を配信することがあります。\n\nGoogleが使用するCookieにより、Googleおよびそのパートナーは、当サイトや他のインターネット上のサイトへのアクセス情報に基づいて広告を配信します。ユーザーは、<a href="https://adssettings.google.com/" target="_blank" rel="noopener noreferrer" style="color:var(--accent);text-decoration:underline;">Googleの広告設定ページ</a>でパーソナライズ広告を無効にできるほか、<a href="https://www.aboutads.info/choices/" target="_blank" rel="noopener noreferrer" style="color:var(--accent);text-decoration:underline;">www.aboutads.info</a>にアクセスすることで、第三者配信事業者によるCookieを使用したパーソナライズ広告の配信を無効にすることも可能です。\n\n【占い（ヨミの本格鑑定）でお預かりする情報について】\n本格鑑定では、生年月日・出生時刻・出生地をご入力いただきます。これらは鑑定の計算と鑑定文の作成のためだけに使用し、他の目的には使用しません。計算には運営者が開発した天体計算エンジン「LogiGrain」を、鑑定文の作成にはGoogleのAIサービス（Gemini API）を利用するため、これらのサービスに入力内容や計算結果を送信します。作成した鑑定結果（生年月日・出生地の表記を含みます）は、お支払いの確認と結果の再表示のため当サイトのサーバーに7日間保存し、その後自動的に削除します。また、同じ端末で結果を見返せるよう、お使いのブラウザ内にも鑑定結果を保存します（ブラウザの閲覧データを削除すると消えます）。お支払いは決済サービス「Stripe」を通じて行われ、クレジットカード情報を当サイトが受け取ったり保存したりすることはありません。\n\n【お問い合わせフォームについて】\nお問い合わせの際にご入力いただいたお名前・メールアドレス・お問い合わせ内容は、お問い合わせへの回答のためにのみ使用し、それ以外の目的での利用や、第三者への提供は行いません。\n\n【免責事項】\n当サイトのコンテンツは、AIによって生成された文章を含みます。内容の正確性については万全を期していますが、利用によって生じたいかなる損害についても、当サイトは責任を負いかねます。\n\n【お問い合わせ】\n本ポリシーに関するご質問は、CONTACTページよりご連絡ください。\n\n制定日:2026年7月17日(2026年7月28日、2026年9月21日、2026年10月18日、2026年12月7日改定)'
     },
     'OPERATOR': {
       tag: '// OPERATOR', sub: '運営者情報',
@@ -6082,6 +6212,7 @@
   // 再生中だけ有効にし、終わった・閉じた時に解除する。対応していない端末では何もしない。
   let rururuWakeLock = null;
   let rururuPlaybackActive = false;
+  window.eternalogRadioActive = () => rururuPlaybackActive;
   async function rururuAcquireWakeLock(){
     try {
       if (!('wakeLock' in navigator) || rururuWakeLock || document.visibilityState !== 'visible') return;
@@ -6094,8 +6225,10 @@
   function rururuReleaseWakeLock(){
     if (rururuWakeLock) { rururuWakeLock.release().catch(() => {}); rururuWakeLock = null; }
   }
+  let rururuHitSent = false;
   function rururuSetPlaybackActive(on){
     rururuPlaybackActive = on;
+    if (on && !rururuHitSent && window.elHit) { rururuHitSent = true; window.elHit('radio'); }
     if (on) { try { localStorage.setItem('eternalog_radio_tried', '1'); } catch (e) {} const fg = document.getElementById('firstGuide'); if (fg) fg.remove(); }
     if (on) rururuAcquireWakeLock(); else rururuReleaseWakeLock();
   }
