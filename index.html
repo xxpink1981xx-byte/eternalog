@@ -1185,6 +1185,9 @@
   .reader-mini-monitor.avatar-still video{ visibility:hidden; }
   .reader-mini-monitor.avatar-still{ background:#cfe3ea url('tomori-mini.jpg?v=20261127a') center/cover no-repeat; }
   .reader-mini-monitor.has-avatar video{ visibility:hidden; }
+  /* 2026年12月10日：小さなモニタは、開いた窓の担当キャラの丸いアイコン（静止画）にする。アバターは移さない（スマホの発熱対策） */
+  .reader-mini-monitor.char-icon{ width:52px; border-radius:50%; background-color:#fff; background-position:center; background-size:cover; background-repeat:no-repeat; border:2px solid var(--mini-char-color, var(--c-tomori)); }
+  .reader-mini-monitor.char-icon video{ visibility:hidden; }
   .reader-mini-monitor.has-avatar{ background:#cfe3ea url('bg-tomori-room.jpg?v=20261127a') 70% 30%/260% auto no-repeat; }
   .reader-mini-monitor .tomori-avatar{ top:-74%; left:50%; height:330%; transform:translateX(-50%); cursor:default; }
 </style>
@@ -2752,25 +2755,27 @@
     });
 
     // ----- 読む窓を開いた時：モニタが窓で隠れるなら、アバターを小さなモニタへ移す -----
-    window.tomoriAvatarOnReaderOpen = function(){
-      if (!window.__tomoriAvatarOn || inMini) return;
+    const MINI_ICON = { tomori: 'center-tomori.png', yomi: 'char-yomi.png', rururu: 'char-rururu.png', shat: 'char-shat.png', nyamo: 'char-nyamo.png' };
+    window.tomoriAvatarOnReaderOpen = function(charKey){
+      if (!window.__tomoriAvatarOn) return;
       if (window.eternalogIsYomiMode && window.eternalogIsYomiMode()) return;
+      const key = MINI_ICON[charKey] ? charKey : 'tomori';
+      const mini = document.querySelector('.reader-mini-monitor');
+      if (mini) {
+        mini.classList.remove('has-avatar', 'avatar-still');
+        mini.classList.add('char-icon');
+        mini.style.backgroundImage = "url('" + MINI_ICON[key] + "')";
+        mini.style.setProperty('--mini-char-color', 'var(--c-' + key + ')');
+      }
+      // 読む窓でモニタが隠れる端末（スマホ）では、窓を開いている間アバターを止める（見えないのに描き続けていたため）
       const fr = frame.getBoundingClientRect();
       const readerLeft = window.innerWidth - Math.min(window.innerWidth, 430);
-      if (fr.right <= readerLeft + 20) return;   // パソコンなど：大きなモニタが見えたまま
-      const mini = document.querySelector('.reader-mini-monitor');
-      if (!mini) return;
-      inMini = true;
-      mini.classList.add('has-avatar');
-      mini.appendChild(el);
-      setPaused(false, 'offscreen');
+      if (fr.right > readerLeft + 20) { inMini = true; setPaused(true, 'reader'); }
     };
     window.tomoriAvatarOnReaderClose = function(){
       if (!inMini) return;
       inMini = false;
-      const mini = document.querySelector('.reader-mini-monitor');
-      if (mini) mini.classList.remove('has-avatar');
-      stage.appendChild(el);
+      setPaused(false, 'reader');
     };
   })();
 
@@ -5941,7 +5946,7 @@
     document.getElementById('readerBack').classList.add('show');
     const reader = document.getElementById('reader');
     reader.classList.add('show');
-    if (window.tomoriAvatarOnReaderOpen) window.tomoriAvatarOnReaderOpen();
+    if (window.tomoriAvatarOnReaderOpen) window.tomoriAvatarOnReaderOpen(READER_THEME_BY_PANEL[name] || 'tomori');
 
     // 開いた瞬間、枠を軽くフラッシュさせる
     reader.classList.remove('flash');
