@@ -1212,7 +1212,7 @@ function Vn(t, e) {
       r.bindVertexArray(null), this.lighting.shadow && !this.shadow && (this.shadow = new Gn(r, m));
     }
     resize() {
-      const v = this.canvas, r = Math.min(window.devicePixelRatio || 1, 2), d = Math.round(v.clientWidth * r), x = Math.round(v.clientHeight * r);
+      const v = this.canvas, r = Math.min(window.devicePixelRatio || 1, 1.5) /* EternaLog 改変（2026年12月10日）：細かさの上限を2→1.5に下げて、描く量を約半分に */, d = Math.round(v.clientWidth * r), x = Math.round(v.clientHeight * r);
       (v.width !== d || v.height !== x) && (v.width = d, v.height = x);
       const b = (this.fit === "cover" ? Math.max : Math.min)(d / (n.w * (1 + 2 * this.pad.side)), x / (n.h * (1 + this.pad.top))), A = (d - n.w * b) / 2, F = (x - n.h * b) / (this.fit === "cover" ? 2 : 1);
       this.scale = [2 * b / d, -2 * b / x], this.offset = [-1 + 2 * A / d, 1 - 2 * F / x], this.pxScale = b, this.pxOff = [A, F];
@@ -3745,9 +3745,12 @@ class ma extends ca {
     const e = this.#e && this.isConnected && this.#g && !document.hidden && !this.paused;
     e && !this.#o ? (this.#c = performance.now(), this.#o = requestAnimationFrame(this.#x)) : e || this.#h();
   };
+  // EternaLog 改変（2026年12月10日）：スマホが熱くなるため、描き直しを1秒30回までに抑える（120Hzの画面では元は1秒120回）
   #x = (e) => {
+    this.#o = requestAnimationFrame(this.#x);
+    if (e - this.#c < 1000 / 30 - 2) return;
     const n = la(e, this.#c);
-    this.#c = e, this.#e?.advance(n, 1 / n), this.#o = requestAnimationFrame(this.#x);
+    this.#c = e, this.#e?.advance(n, 1 / n);
   };
   #h() {
     cancelAnimationFrame(this.#o), this.#o = 0;
