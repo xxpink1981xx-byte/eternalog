@@ -6306,6 +6306,8 @@
     if (on && !rururuHitSent && window.elHit) { rururuHitSent = true; window.elHit('radio'); }
     if (on) { try { localStorage.setItem('eternalog_radio_tried', '1'); } catch (e) {} const fg = document.getElementById('firstGuide'); if (fg) fg.remove(); }
     if (on) rururuAcquireWakeLock(); else rururuReleaseWakeLock();
+    // 2026年12月10日：ラジオの再生中は燈のアバターの描き直しを止める（長く聴くとスマホが熱くなるため。燈はその間しゃべらない）
+    try { if (window.tomoriAvatarSetPaused) window.tomoriAvatarSetPaused(on, 'radio'); } catch (e) {}
   }
   // 別のアプリから戻ってきた時は、画面の点灯維持が自動で外れているので、再生中なら掛け直す
   document.addEventListener('visibilitychange', () => {
