@@ -1662,6 +1662,7 @@
     const PREF_KEY = 'eternalog_voice';
     const VOICE_VER = '?v=1';
     const IDS = ['SIGNAL','QUESTION','LOGS','CHARACTERS','YOMI','RURURU','ESSAY','MEETING','SHATLAB','SOUND','ABOUT','OPERATOR','PRIVACY','CONTACT'];
+    for (let i = 1; i <= 25; i++) IDS.push('TAP' + String(i).padStart(2, '0')); // 燈をタップしたときの一言（2026年12月10日）
     const pool = {};
     let current = null;
     const getPref = () => { try { return localStorage.getItem(PREF_KEY); } catch (e) { return null; } };
@@ -1706,6 +1707,19 @@
   })();
 
   // 起動演出のすぐ後に、まだ選んでいない端末にだけ音のありなしを聞く（モニタの中だけ。ページのほかの部分は普通に使える）
+  // 燈（アバター／動画）をタップしたら一言しゃべる。ボタンや入口の画面へのタップは除く（2026年12月10日）
+  function attachTomoriTap(){
+    const frame = document.querySelector('.hero-video-frame');
+    if (!frame) return;
+    frame.addEventListener('click', (ev) => {
+      const t = ev.target;
+      if (!t || !t.closest) return;
+      if (t.closest('#sound-gate, #boot-overlay, button, a, input, select, textarea, [role="button"]')) return;
+      if (window.heroTomoriTap) window.heroTomoriTap();
+    });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', attachTomoriTap); else attachTomoriTap();
+
   function showSoundGate(onDone){
     const frame = document.querySelector('.hero-video-frame');
     if (!frame) { onDone(); return; }
@@ -1939,6 +1953,67 @@
       typeTwoLine(r.cmd, r.say, 'REACT');
       if (window.tomoriVoice) window.tomoriVoice.play(name);
       if (window.elHit) window.elHit('menu', name);
+    };
+
+    // ===== 燈をタップしたときの一言（2026年12月10日） =====
+    // 声は Worker が先に作って保存したもの。音なしの人には、文字と口パクだけ出す。
+    // n=ふだん、r=連打（短い時間に5回）、m=朝（5〜10時）、e=夜（21〜4時）
+    const TAP_LINES = [
+      ['TAP01', 'なあに？　燈はここにいるよ。', 'n'],
+      ['TAP02', 'ふふ、呼んだ？', 'n'],
+      ['TAP03', '今日はどんな一日だったの？', 'n'],
+      ['TAP04', 'そっちの世界は、今日はいい天気？', 'n'],
+      ['TAP05', 'ここからだと、みんなの毎日がよく見えるの。', 'n'],
+      ['TAP06', 'ニャモ、どこ行っちゃったのかな。', 'n'],
+      ['TAP07', 'あったかい飲み物、飲んでる？', 'n'],
+      ['TAP08', 'ちょっとだけ、考えごとしてたの。', 'n'],
+      ['TAP09', '来てくれてありがとう。うれしいな。', 'n'],
+      ['TAP10', '窓辺の植物、少し背が伸びたの。', 'n'],
+      ['TAP11', 'ゆっくりしていってね。', 'n'],
+      ['TAP12', 'ラジオ、もう聴いてくれた？', 'n'],
+      ['TAP13', '誰かの気持ちって、不思議だね。', 'n'],
+      ['TAP14', 'ん？　燈の顔に、何かついてる？', 'n'],
+      ['TAP15', '見られてるの、知ってるよ。ふふ。', 'n'],
+      ['TAP16', '今日の問い、もう考えてみた？', 'n'],
+      ['TAP17', 'ルルルが、また何か企んでるみたいなの。', 'n'],
+      ['TAP18', '眠くなってきちゃった。', 'n'],
+      ['TAP19', 'そっちは今、何時ごろ？', 'n'],
+      ['TAP20', '無理しないでね。それだけ、伝えたかったの。', 'n'],
+      ['TAP21', 'そんなに呼ばなくても、燈はどこにも行かないよ。', 'r'],
+      ['TAP22', 'ちょっと、目が回っちゃうの。', 'r'],
+      ['TAP23', 'ふふ、いそがしい人だね。', 'r'],
+      ['TAP24', 'おはよう。今日もゆっくりいこうね。', 'm'],
+      ['TAP25', 'こんばんは。夜ふかしは、ほどほどにね。', 'e']
+    ];
+    let tapLastAt = 0;
+    const tapTimes = [];
+    const tapRecent = [];
+    function pickTapLine(kind){
+      const cands = TAP_LINES.filter((l) => l[2] === kind && tapRecent.indexOf(l[0]) < 0);
+      const list = cands.length ? cands : TAP_LINES.filter((l) => l[2] === kind);
+      return list[Math.floor(Math.random() * list.length)];
+    }
+    window.heroTomoriTap = function(){
+      const now = Date.now();
+      tapTimes.push(now);
+      while (tapTimes.length && now - tapTimes[0] > 8000) tapTimes.shift();
+      if (now - tapLastAt < 3000) return;               // 3秒の間を置く（それより速いタップは数えるだけ）
+      try { if (window.eternalogRadioActive && window.eternalogRadioActive()) return; } catch (e) {}
+      try { if (window.eternalogIsYomiMode && window.eternalogIsYomiMode()) return; } catch (e) {}
+      tapLastAt = now;
+      let kind = 'n';
+      if (tapTimes.length >= 5) { kind = 'r'; tapTimes.length = 0; }
+      else {
+        const h = new Date().getHours();
+        if (Math.random() < 0.3) { if (h >= 5 && h < 10) kind = 'm'; else if (h >= 21 || h < 4) kind = 'e'; }
+      }
+      const line = pickTapLine(kind);
+      if (!line) return;
+      if (kind === 'n') { tapRecent.push(line[0]); if (tapRecent.length > 3) tapRecent.shift(); }
+      window.__heroTextboxLastAt = now;
+      typeTwoLine('tomori@eternalog:~$ ping tomori', line[1], 'TOMORI');
+      if (window.tomoriVoice) window.tomoriVoice.play(line[0]);
+      if (window.elHit) window.elHit('tap');
     };
 
     // ===== パネルを閉じた時にデフォルトへ戻す（closeReader()から呼ばれる） =====
