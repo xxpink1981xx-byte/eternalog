@@ -860,6 +860,9 @@
   .fcard.sup .thumb{ background:linear-gradient(150deg,#ffe4f0,#ffc7e2); }
   .fcard.yomi .thumb{ background:linear-gradient(150deg,#2a1d4a,#4b3480); }
   .fcard.yomi{ border-color:color-mix(in srgb, var(--c-yomi) 45%, var(--line)); }
+  /* 2026年12月12日：トップでヨミの鑑定の値段がひと目でわかるよう、カードの絵の左下に値段の札を出す */
+  .fcard.yomi .thumb{ position:relative; }
+  .fcard .fprice{ position:absolute;left:5px;bottom:5px;padding:2px 7px;border-radius:999px;background:rgba(20,12,40,.75);color:#efe6ff;border:1px solid color-mix(in srgb, var(--c-yomi) 70%, #fff);font-size:9px;font-weight:700;line-height:1.3;letter-spacing:.3px;pointer-events:none; }
   .fcard.snd .thumb{ background:linear-gradient(150deg,#ece4ff,#d6c7ff); }
   .fcard .flabel{ font-family:'Orbitron',sans-serif;font-size:8px;letter-spacing:.5px;color:var(--ink-soft);font-weight:600;margin-bottom:2px; }
   .fcard .ftext{ font-size:9.5px;color:var(--ink);line-height:1.35; }
@@ -1381,7 +1384,7 @@
       <!-- 2026年10月21日：ヨミの占いの入口が奥まっていたため、先頭にカードを追加（4枚×2セットになり、ループ距離の実測も正しく働く） -->
       <div class="fcard yomi" onclick="openYomiCard()">
         <span class="hud-mini"></span>
-        <div class="thumb"><img src="archive-yomi.jpg" alt="観月ヨミのAI占い" onerror="this.style.display='none'"></div>
+        <div class="thumb"><img src="archive-yomi.jpg" alt="観月ヨミのAI占い" onerror="this.style.display='none'"><span class="fprice">1回<span data-yomi-price>100円</span></span></div>
         <div class="flabel mono">AI占い</div>
         <div class="ftext">ヨミの本格鑑定</div>
       </div>
@@ -1407,7 +1410,7 @@
       <!-- 無限ループ用に、同じ4枚をもう1セット複製 -->
       <div class="fcard yomi" onclick="openYomiCard()" aria-hidden="true">
         <span class="hud-mini"></span>
-        <div class="thumb"><img src="archive-yomi.jpg" alt="" onerror="this.style.display='none'"></div>
+        <div class="thumb"><img src="archive-yomi.jpg" alt="" onerror="this.style.display='none'"><span class="fprice">1回<span data-yomi-price>100円</span></span></div>
         <div class="flabel mono">AI占い</div>
         <div class="ftext">ヨミの本格鑑定</div>
       </div>
@@ -1444,7 +1447,7 @@
       <li><a href="/archive/essay/">燈の週刊エッセイ</a> ─ 燈が毎週綴る、人の営みを見つめた読み物</li>
       <li><a href="/archive/shatlab/">シャトの開発室</a> ─ 4日間かけて小さなアプリを作る開発日誌と、その作品</li>
     </ul>
-    <p class="site-about-note">キャラクターの発言や記事はAIによって自動生成されています。詳しくは <a href="/about">エテルナログとは</a> ・ <a href="/operator">運営者情報</a> をご覧ください。AI占い師・観月ヨミの本格鑑定については <a href="/yomi">ヨミの本格鑑定（AI占い）</a> へ。</p>
+    <p class="site-about-note">キャラクターの発言や記事はAIによって自動生成されています。詳しくは <a href="/about">エテルナログとは</a> ・ <a href="/operator">運営者情報</a> をご覧ください。AI占い師・観月ヨミの本格鑑定については <a href="/yomi">ヨミの本格鑑定（AI占い・1回<span data-yomi-price>100円</span>）</a> へ。</p>
   </section>
 
   <footer>
@@ -4779,6 +4782,10 @@
   // 有料の本格鑑定を受け付けるかどうか。鑑定結果を実際に出す仕組みが完成するまでは false にしておく。
   // false の間は、決済へ進む入り口を一切出さない（代金を受け取って結果を渡せない事態を防ぐため）。
   const YOMI_PAID_ENABLED = true;
+  // トップのカードと説明文に出している値段を、上の YOMI_PRICE_LABEL にそろえる（値上げのときに書き換え漏れが出ないように）。
+  // 有料の鑑定を止めている間は、カードの値段の札も出さない。
+  document.querySelectorAll('[data-yomi-price]').forEach(el => { el.textContent = YOMI_PRICE_LABEL; });
+  document.querySelectorAll('.fcard .fprice').forEach(el => { el.hidden = !YOMI_PAID_ENABLED; });
   const YOMI_SWITCH_IN_LINES = [
     '> DISCONNECTING FROM 燈_MODULE...',
     '> ESTABLISHING LINK TO 観月ヨミ...',
