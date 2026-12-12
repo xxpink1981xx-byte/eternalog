@@ -1042,35 +1042,34 @@
     position:fixed;top:0;right:0;height:100%;width:100%;max-width:430px;
     background:#fff;
     box-shadow:-14px 0 50px rgba(0,0,0,.2);
-    /* 2026年12月12日：横から滑り込む出方を、ホログラムが投影されるような出方に変えた。
-       右端に光の線が立ち、それが左へ走って画面を開き、最後に走査線が上から下へ流れて中身が映る。
+    /* 2026年12月12日：パネルは燈のモニタから広がって開き、閉じるとモニタへ戻る。
+       --rf-t/--rf-r/--rf-b/--rf-l は、閉じているときにパネルを切り抜く四角（＝燈のモニタの位置）。
+       スクリプト（syncReaderFromMonitor）が、スクロールや画面の大きさに合わせて更新する。
        transform は中の固定表示の基準を変えないよう、動かさない値で残している。 */
+    --rf-t:30%; --rf-r:10%; --rf-b:45%; --rf-l:10%;
     transform:translateZ(0);
-    clip-path:inset(0 0 0 calc(100% - 2px));
+    clip-path:inset(var(--rf-t) var(--rf-r) var(--rf-b) var(--rf-l) round 12px);
     opacity:0;visibility:hidden;
-    transition:clip-path .38s cubic-bezier(.77,0,.18,1), opacity .12s linear .3s, visibility 0s linear .42s;
+    transition:clip-path .42s cubic-bezier(.7,0,.2,1), opacity .14s linear .34s, visibility 0s linear .48s;
     z-index:195;
     display:flex;flex-direction:column;
   }
   .reader.show{
-    clip-path:inset(0 0 0 -70px);
+    clip-path:inset(0 0 0 -70px round 0);
     opacity:1;visibility:visible;
-    transition:opacity .06s linear, clip-path .52s cubic-bezier(.77,0,.18,1) .16s, visibility 0s;
+    transition:opacity .08s linear, clip-path .55s cubic-bezier(.7,0,.2,1) .05s, visibility 0s;
   }
-  /* 開く端を走る光の線 */
+  /* 広がりきった瞬間、パネルの縁が差し色で一度光る */
   .reader::before{
-    content:'';position:absolute;top:0;bottom:0;left:calc(100% - 3px);width:3px;
-    background:var(--accent);
-    box-shadow:0 0 12px 2px var(--accent), 0 0 34px 6px var(--accent-glow);
-    opacity:0;pointer-events:none;z-index:5;
+    content:'';position:absolute;inset:0;pointer-events:none;z-index:5;
+    box-shadow:inset 0 0 0 2px var(--accent), inset 0 0 26px var(--accent-glow);
+    opacity:0;
   }
-  .reader.show::before{ animation:readerBeam .72s cubic-bezier(.77,0,.18,1) both; }
-  @keyframes readerBeam{
-    0%{ left:calc(100% - 3px); opacity:0; transform:scaleY(.05); }
-    12%{ left:calc(100% - 3px); opacity:1; transform:scaleY(1); }
-    22%{ left:calc(100% - 3px); opacity:1; }
-    90%{ left:0; opacity:1; }
-    100%{ left:0; opacity:0; }
+  .reader.show::before{ animation:readerEdge .7s ease-out .5s both; }
+  @keyframes readerEdge{
+    0%{ opacity:0; }
+    15%{ opacity:1; }
+    100%{ opacity:0; }
   }
   /* 中身が映る瞬間に、上から下へ流れる走査線 */
   .reader::after{
@@ -1078,7 +1077,7 @@
     background:linear-gradient(180deg, transparent 0%, var(--accent-glow) 70%, var(--accent) 100%);
     opacity:0;pointer-events:none;z-index:5;
   }
-  .reader.show::after{ animation:readerScan .5s cubic-bezier(.4,0,.2,1) .62s both; }
+  .reader.show::after{ animation:readerScan .5s cubic-bezier(.4,0,.2,1) .55s both; }
   @keyframes readerScan{
     0%{ transform:translateY(-46px); opacity:0; }
     10%{ opacity:.9; }
@@ -1086,7 +1085,7 @@
     100%{ transform:translateY(100vh); opacity:0; }
   }
   /* 中身は、走査線が通るのに合わせて少しちらついてから映る */
-  .reader.show .reader-head, .reader.show .reader-body{ animation:readerMaterialize .42s steps(1,end) .58s both; }
+  .reader.show .reader-head, .reader.show .reader-body{ animation:readerMaterialize .42s steps(1,end) .5s both; }
   @keyframes readerMaterialize{
     0%{ opacity:0; }
     20%{ opacity:.55; }
@@ -6000,6 +5999,42 @@
     openFromLink(a.getAttribute('data-panel'));
   });
 
+  // 2026年12月12日：パネルが「燈のモニタから広がる」ための位置合わせ。
+  // 閉じているパネルの切り抜き（--rf-*）を、燈のモニタの位置に合わせておく。
+  // モニタが画面に見えていないとき、またはパソコンでパネルとモニタが重ならないときは、
+  // モニタと同じ大きさの四角を、パネルの見える範囲の真ん中から広げる。
+  function syncReaderFromMonitor(){
+    const reader = document.getElementById('reader');
+    const mon = document.querySelector('.hero-video-frame');
+    if (!reader || !mon || reader.classList.contains('show')) return;
+    const r = reader.getBoundingClientRect();
+    const m = mon.getBoundingClientRect();
+    if (!r.width || !r.height) return;
+    let t = m.top - r.top, l = m.left - r.left;
+    let w = Math.min(m.width || r.width * 0.8, r.width * 0.9);
+    let h = Math.min(m.height || w * 0.75, r.height * 0.6);
+    const seen = m.bottom > 40 && m.top < window.innerHeight - 40;
+    const overlaps = m.left >= r.left - 2 && m.right <= r.right + 2;
+    if (!seen || !overlaps) {
+      l = (r.width - w) / 2;
+      t = seen ? Math.max(0, Math.min(m.top - r.top, r.height - h)) : (r.height - h) / 2;
+    }
+    reader.style.setProperty('--rf-t', Math.round(t) + 'px');
+    reader.style.setProperty('--rf-l', Math.round(l) + 'px');
+    reader.style.setProperty('--rf-r', Math.round(r.width - l - w) + 'px');
+    reader.style.setProperty('--rf-b', Math.round(r.height - t - h) + 'px');
+  }
+  (function(){
+    let queued = false;
+    const later = () => { if (queued) return; queued = true; requestAnimationFrame(() => { queued = false; syncReaderFromMonitor(); }); };
+    window.addEventListener('scroll', later, { passive: true });
+    window.addEventListener('resize', later);
+    // 開く直前の位置で合わせられるよう、押した瞬間にも合わせ直す（パネルを開く処理はたいてい押した後に走る）
+    document.addEventListener('pointerdown', () => syncReaderFromMonitor(), { capture: true, passive: true });
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', syncReaderFromMonitor);
+    else syncReaderFromMonitor();
+  })();
+
   // ピルナビのミニアイコンから、特定キャラのプロフィールに直接ジャンプする
   function openCharacterProfile(charId){
     const c = charactersData.find(x => x.id === charId);
@@ -8480,6 +8515,7 @@
   function closeReader(skipTomoriRestore){
     document.getElementById('readerBack').classList.remove('show');
     document.getElementById('reader').classList.remove('show');
+    syncReaderFromMonitor();   // 今のモニタの位置へ縮んで戻る
     // 閉じる動き（0.4秒）が終わってから、差し色を共通の青に戻す
     setTimeout(() => { const r = document.getElementById('reader'); if (r && !r.classList.contains('show')) setReaderTheme(null); }, 450);
     clearTimeout(contentTypeTimer);
