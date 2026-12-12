@@ -1042,12 +1042,66 @@
     position:fixed;top:0;right:0;height:100%;width:100%;max-width:430px;
     background:#fff;
     box-shadow:-14px 0 50px rgba(0,0,0,.2);
-    transform:translateX(100%);
-    transition:transform .4s cubic-bezier(.19,1,.22,1);
+    /* 2026年12月12日：横から滑り込む出方を、ホログラムが投影されるような出方に変えた。
+       右端に光の線が立ち、それが左へ走って画面を開き、最後に走査線が上から下へ流れて中身が映る。
+       transform は中の固定表示の基準を変えないよう、動かさない値で残している。 */
+    transform:translateZ(0);
+    clip-path:inset(0 0 0 calc(100% - 2px));
+    opacity:0;visibility:hidden;
+    transition:clip-path .38s cubic-bezier(.77,0,.18,1), opacity .12s linear .3s, visibility 0s linear .42s;
     z-index:195;
     display:flex;flex-direction:column;
   }
-  .reader.show{ transform:translateX(0); }
+  .reader.show{
+    clip-path:inset(0 0 0 -70px);
+    opacity:1;visibility:visible;
+    transition:opacity .06s linear, clip-path .52s cubic-bezier(.77,0,.18,1) .16s, visibility 0s;
+  }
+  /* 開く端を走る光の線 */
+  .reader::before{
+    content:'';position:absolute;top:0;bottom:0;left:calc(100% - 3px);width:3px;
+    background:var(--accent);
+    box-shadow:0 0 12px 2px var(--accent), 0 0 34px 6px var(--accent-glow);
+    opacity:0;pointer-events:none;z-index:5;
+  }
+  .reader.show::before{ animation:readerBeam .72s cubic-bezier(.77,0,.18,1) both; }
+  @keyframes readerBeam{
+    0%{ left:calc(100% - 3px); opacity:0; transform:scaleY(.05); }
+    12%{ left:calc(100% - 3px); opacity:1; transform:scaleY(1); }
+    22%{ left:calc(100% - 3px); opacity:1; }
+    90%{ left:0; opacity:1; }
+    100%{ left:0; opacity:0; }
+  }
+  /* 中身が映る瞬間に、上から下へ流れる走査線 */
+  .reader::after{
+    content:'';position:absolute;left:0;right:0;top:0;height:46px;
+    background:linear-gradient(180deg, transparent 0%, var(--accent-glow) 70%, var(--accent) 100%);
+    opacity:0;pointer-events:none;z-index:5;
+  }
+  .reader.show::after{ animation:readerScan .5s cubic-bezier(.4,0,.2,1) .62s both; }
+  @keyframes readerScan{
+    0%{ transform:translateY(-46px); opacity:0; }
+    10%{ opacity:.9; }
+    85%{ opacity:.6; }
+    100%{ transform:translateY(100vh); opacity:0; }
+  }
+  /* 中身は、走査線が通るのに合わせて少しちらついてから映る */
+  .reader.show .reader-head, .reader.show .reader-body{ animation:readerMaterialize .42s steps(1,end) .58s both; }
+  @keyframes readerMaterialize{
+    0%{ opacity:0; }
+    20%{ opacity:.55; }
+    35%{ opacity:.15; }
+    55%{ opacity:.85; }
+    70%{ opacity:.4; }
+    85%{ opacity:1; }
+    100%{ opacity:1; }
+  }
+  @media (prefers-reduced-motion: reduce){
+    .reader, .reader.show{ clip-path:none; transition:opacity .2s linear, visibility 0s linear .2s; }
+    .reader.show{ transition:opacity .2s linear; }
+    .reader.show::before, .reader.show::after{ animation:none; }
+    .reader.show .reader-head, .reader.show .reader-body{ animation:none; }
+  }
   .reader.flash{ animation:readerFlash .5s ease-out; }
   @keyframes readerFlash{
     0%{ box-shadow:inset 0 0 0 3px rgba(0,90,200,.35), -14px 0 50px rgba(0,0,0,.2); }
