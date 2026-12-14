@@ -3376,7 +3376,7 @@
   // 一度でもラジオを聴いたら、この案内は出なくなる（端末の中だけで覚える。会員登録や顧客情報は持たない）。
   window.eternalogShowFirstGuide = async function(){
     if (document.getElementById('firstGuide')) return;
-    const inYomi = () => window.eternalogYomiEntry || (window.eternalogIsYomiMode && window.eternalogIsYomiMode());
+    const inYomi = () => window.eternalogYomiEntry || (window.eternalogIsYomiMode && window.eternalogIsYomiMode()) || (window.eternalogChannel && window.eternalogChannel !== 'tomori');
     if (inYomi()) return;
     let latest = null;
     try {
@@ -6691,8 +6691,7 @@
     if (target === 'yomi') {
       if (typeof YOMI_PAID_ENABLED !== 'undefined' && !YOMI_PAID_ENABLED) { tuneBusyUntil = 0; stub('YOMI'); return; }
       if (window.heroTextboxTune) window.heroTextboxTune(g.cmd, g.say);
-      if (cur === 'radio') chRadioLeave();
-      setTimeout(() => startYomiFullDivination(), 900);
+      setTimeout(() => { if (cur === 'radio') chRadioLeave(); startYomiFullDivination(); }, 900);
       return;
     }
     if (cur === 'yomi') {
