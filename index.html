@@ -5064,21 +5064,27 @@
   }
   function yomiPalmIntro(){
     yomiPalmAnswers = {};
+    yomiPalmCameraStop();
+    yomiPalmForgetPhoto();
     if (window.heroTextboxShowYomi) window.heroTextboxShowYomi('星の話はまた今度。今日はあんたの手を見せておくれ。');
     const panel = ensureYomiControlPanel();
     panel.innerHTML =
       '<div class="mono" style="font-size:9px;color:var(--c-yomi);letter-spacing:1px;margin-bottom:10px;">// PALM SCAN · 無料</div>' +
       '<div style="margin-bottom:12px;">' + palmSvg({}, { w: 96, guides: true }) + '</div>' +
-      '<div style="font-size:12px;line-height:1.8;color:var(--ink);margin:0 0 10px;">手相の丘は、星の名前で呼ばれる。あんたの手にも、星が七つあるのさ。左手を見ながら、4つの問いに答えておくれ。</div>' +
-      '<div style="font-size:10px;line-height:1.6;color:var(--ink-soft);margin:0 0 12px;">※カメラも写真も使いません。答えと結果はどこにも保存されず、このページを閉じると消えます。手相は今の手を読むものなので、ご自身の手で占ってください。</div>' +
-      '<button class="reader-close-bottom mono" style="border-color:var(--c-yomi);color:var(--c-yomi);margin:0 0 10px;width:100%;" onclick="yomiPalmBegin()">手を見ながら答える</button>' +
+      '<div style="font-size:12px;line-height:1.8;color:var(--ink);margin:0 0 10px;">手相の丘は、星の名前で呼ばれる。あんたの手にも、星が七つあるのさ。' + (PALM_CAMERA_ENABLED ? '手のひらを撮って見せるか、左手を見ながら4つの問いに答えておくれ。' : '左手を見ながら、4つの問いに答えておくれ。') + '</div>' +
+      '<div style="font-size:10px;line-height:1.6;color:var(--ink-soft);margin:0 0 12px;">※' + (PALM_CAMERA_ENABLED ? '選んで答える版は、カメラも写真も使いません。' : 'カメラも写真も使いません。') + '答えと結果はどこにも保存されず、このページを閉じると消えます。手相は今の手を読むものなので、ご自身の手で占ってください。</div>' +
+      (PALM_CAMERA_ENABLED ? '<button class="reader-close-bottom mono" style="border-color:var(--c-yomi);color:var(--c-yomi);margin:0 0 8px;width:100%;" onclick="yomiPalmCameraIntro()">カメラで手のひらを見せる</button>' : '') +
+      '<button class="reader-close-bottom mono" style="border-color:' + (PALM_CAMERA_ENABLED ? 'var(--line)' : 'var(--c-yomi)') + ';color:var(--c-yomi);margin:0 0 10px;width:100%;" onclick="yomiPalmBegin()">手を見ながら答える</button>' +
       '<div class="mono" style="font-size:9px;color:var(--ink-soft);text-align:center;cursor:pointer;" onclick="yomiPalmBackToRoom()">← ヨミの部屋に戻る</div>';
   }
   function yomiPalmBegin(){
+    yomiPalmCameraStop();
     yomiPalmHit('answer');
     yomiPalmQuestion(0);
   }
   function yomiPalmBackToRoom(){
+    yomiPalmCameraStop();
+    yomiPalmForgetPhoto();
     if (window.heroTextboxShowYomi) window.heroTextboxShowYomi('気が向いたら、また手を見せにおいで。');
     showYomiFlowControls('start');
   }
@@ -5146,7 +5152,7 @@
     document.getElementById('readerBack').classList.add('show');
     document.getElementById('reader').classList.add('show');
     document.getElementById('readerTag').textContent = '// YOMI';
-    document.getElementById('readerSub').textContent = '手相占いの結果（無料）';
+    document.getElementById('readerSub').textContent = r.fromPhoto ? '手相占いの結果（カメラ版・無料）' : '手相占いの結果（無料）';
     const bodyEl = document.getElementById('readerBody');
     bodyEl.innerHTML = yomiPalmRender(r);
     appendCloseButton(bodyEl, () => closeReader(true));
@@ -5176,7 +5182,7 @@
       '<details class="yr-card yr-theme"' + (i === 0 ? ' open' : '') + '>' +
         '<summary><span class="yr-theme-name"><b>' + esc(l.title) + '</b><span class="yr-chip">' + esc(l.chip) + '</span></span>' +
         '<span class="yr-chev">' + yrIcon('chevron', 18) + '</span></summary>' +
-        '<div class="yr-theme-body"><p>' + esc(l.text) + '</p></div>' +
+        '<div class="yr-theme-body">' + (l.seen ? '<p style="margin-bottom:8px;"><span class="yr-mono yr-dim" style="font-size:10px;">ヨミが見たもの</span><br>' + esc(l.seen) + '</p>' : '') + '<p>' + esc(l.text) + '</p></div>' +
       '</details>').join('');
     return '<div class="yr">' +
       '<section class="yr-hero">' +
@@ -5188,7 +5194,7 @@
       '</section>' +
       '<section class="yr-card yr-hud" style="padding:14px 12px;">' +
         palmSvg({ life: a.life, head: a.head, heart: a.heart, mount: a.mount }, { w: 150 }) +
-        '<p style="text-align:center;font-family:\'Noto Sans JP\',sans-serif;font-size:11px;color:var(--yr-dim);margin-top:6px;">あなたの答えから描いた手の図です（写真ではありません）</p>' +
+        '<p style="text-align:center;font-family:\'Noto Sans JP\',sans-serif;font-size:11px;color:var(--yr-dim);margin-top:6px;">' + (r.fromPhoto ? 'ヨミが写真から読み取った線を描いた図です（写真は保存していません）' : 'あなたの答えから描いた手の図です（写真ではありません）') + '</p>' +
       '</section>' +
       '<section class="yr-card yr-glow">' +
         '<div class="yr-sec-head"><span class="yr-mono yr-dim">YOMI\'S WORD</span><span class="yr-tag">PALM</span></div>' +
@@ -5197,6 +5203,7 @@
       '<section class="yr-themes">' + lines + '</section>' +
       '<section class="yr-card" style="padding:16px 18px;">' +
         '<div class="yr-sec-head"><span class="yr-mono yr-dim">STAR MOUNT</span><span class="yr-chip">' + esc(r.mount.name) + '</span></div>' +
+        (r.mountSeen ? '<p style="font-size:13px;line-height:1.85;color:var(--yr-ink2);margin-bottom:8px;"><span class="yr-mono yr-dim" style="font-size:10px;">ヨミが見たもの</span><br>' + esc(r.mountSeen) + '</p>' : '') +
         '<p style="font-size:14px;line-height:1.95;color:var(--yr-ink2);">' + esc(r.mount.text) + '</p>' +
       '</section>' +
       '<section class="yr-card" style="padding:16px 18px;">' +
@@ -5212,6 +5219,254 @@
         '<p style="margin-top:6px;">※占いは楽しみの一つとしてお受け取りください。</p>' +
       '</section>' +
     '</div>';
+  }
+
+  // ===== ヨミの手相占い・カメラ版（2026年12月14日） =====
+  // 手の形の枠に合わせて左手を撮り、ブラウザの中で「手のひらの中央」だけを切り取る（指先＝指紋は切り落とす）。
+  // 手の形の外側は灰色で塗りつぶす（背景の顔や、ほかの人が写り込んでも送らないため）。
+  // 切り取った写真を本人に見せ、「送る」を押した時だけWorker経由でGoogleのAI（Gemini）に送る。
+  // 写真はこのサイトのサーバーにもブラウザにも保存しない（送ったら、このページの中からも消す）。
+  const PALM_CAMERA_ENABLED = true;
+  const PALM_PHOTO_URL = 'https://eternalog-earth-signal.xxpink1981xx.workers.dev/yomi/palm-photo';
+  // 切り取る範囲（手の図の座標 0〜120 × 0〜150 のうち）。指先と親指の先は入れない
+  const PALM_CROP = { x: 16, y: 50, w: 86, h: 98 };
+  const PALM_OUT_MAX = 1024;         // 送る写真の長い辺の上限（ピクセル）
+  let yomiPalmStream = null;
+  let yomiPalmFacing = 'environment';
+  let yomiPalmPhoto = null;           // { dataUrl, b64, mirrored }。送るか、やめるまでの間だけ持つ
+  let yomiPalmCamGen = 0;             // 起動待ちの途中で画面が変わった時に、古い起動を捨てるための番号
+  let yomiPalmCamWatch = null;
+
+  function yomiPalmCameraStop(){
+    yomiPalmCamGen++;
+    if (yomiPalmCamWatch) { clearInterval(yomiPalmCamWatch); yomiPalmCamWatch = null; }
+    if (yomiPalmStream) { try { yomiPalmStream.getTracks().forEach((t) => t.stop()); } catch (e) {} }
+    yomiPalmStream = null;
+  }
+  function yomiPalmForgetPhoto(){ yomiPalmPhoto = null; }
+
+  // カメラを起動する前の説明（一行だけ）
+  function yomiPalmCameraIntro(){
+    yomiPalmCameraStop();
+    yomiPalmForgetPhoto();
+    yomiPalmHit('camera_intro');
+    if (window.heroTextboxShowYomi) window.heroTextboxShowYomi('手のひらを見せてごらん。指先はいらないよ、真ん中だけで十分さ。');
+    const panel = ensureYomiControlPanel();
+    const canCamera = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+    panel.innerHTML =
+      '<div class="mono" style="font-size:9px;color:var(--c-yomi);letter-spacing:1px;margin-bottom:10px;">// PALM SCAN · CAMERA</div>' +
+      '<div style="font-size:12px;line-height:1.8;color:var(--ink);margin:0 0 10px;font-weight:700;">写真はGoogleのAIで読み、このサイトには保存しません。</div>' +
+      '<div style="font-size:10px;line-height:1.7;color:var(--ink-soft);margin:0 0 12px;">左手の手のひらを、手の形の枠に合わせて撮ります。撮ったあと、送る前に写真を確かめられます。送るボタンを押すまで、写真はこの端末から出ません。</div>' +
+      (canCamera
+        ? '<button class="reader-close-bottom mono" style="border-color:var(--c-yomi);color:var(--c-yomi);margin:0 0 8px;width:100%;" onclick="yomiPalmCameraOpen()">カメラを起動する</button>'
+        : '<div style="font-size:11px;line-height:1.7;color:var(--ink);margin:0 0 10px;">このブラウザではカメラを使えないようです。選んで答える版で占ってください。</div>') +
+      '<button class="reader-close-bottom mono" style="border-color:var(--line);color:var(--c-yomi);margin:0 0 10px;width:100%;" onclick="yomiPalmBegin()">カメラを使わず、選んで答える</button>' +
+      '<div class="mono" style="font-size:9px;color:var(--ink-soft);text-align:center;cursor:pointer;" onclick="yomiPalmIntro()">← 説明に戻る</div>';
+  }
+
+  async function yomiPalmCameraOpen(){
+    yomiPalmCameraStop();
+    yomiPalmHit('camera_open');
+    const panel = ensureYomiControlPanel();
+    // 手の形の外側を暗くする覆い（四角から手の形をくり抜く）
+    const mask = '<svg viewBox="0 0 120 150" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;">' +
+      '<path d="M0 0 H120 V150 H0 Z ' + PALM_OUTLINE + '" fill="rgba(10,20,32,.55)" fill-rule="evenodd"/>' +
+      '<path d="' + PALM_OUTLINE + '" fill="none" stroke="#c4b5fd" stroke-width="1.2" stroke-dasharray="3 2"/>' +
+      '<rect x="' + PALM_CROP.x + '" y="' + PALM_CROP.y + '" width="' + PALM_CROP.w + '" height="' + PALM_CROP.h + '" fill="none" stroke="#7c3aed" stroke-width="0.8"/>' +
+      '</svg>';
+    panel.innerHTML =
+      '<div class="mono" style="font-size:9px;color:var(--c-yomi);letter-spacing:1px;margin-bottom:8px;">// PALM SCAN · 枠に合わせて</div>' +
+      '<div id="palmCamBox" style="position:relative;width:100%;aspect-ratio:4/5;border-radius:10px;overflow:hidden;background:#0a1420;margin-bottom:8px;">' +
+        '<video id="palmCamVideo" playsinline muted autoplay style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;"></video>' +
+        mask +
+        '<div id="palmCamMsg" class="mono" style="position:absolute;left:0;right:0;bottom:8px;text-align:center;font-size:10px;color:#e9d5ff;">CAMERA STARTING...</div>' +
+      '</div>' +
+      '<div style="font-size:10px;line-height:1.6;color:var(--ink-soft);margin:0 0 10px;">左手の手のひらをこちらに向け、指を軽く開いて枠に合わせてください。明るい場所で、顔やほかの人が写らないようにしてください。紫の四角の中だけを送ります。</div>' +
+      '<button id="palmCamShot" class="reader-close-bottom mono" style="border-color:var(--c-yomi);color:var(--c-yomi);margin:0 0 8px;width:100%;" onclick="yomiPalmCapture()" disabled>撮る</button>' +
+      '<button class="reader-close-bottom mono" style="border-color:var(--line);color:var(--c-yomi);margin:0 0 8px;width:100%;" onclick="yomiPalmSwitchCamera()">カメラを切り替える</button>' +
+      '<div class="mono" style="font-size:9px;color:var(--ink-soft);text-align:center;cursor:pointer;" onclick="yomiPalmCameraIntro()">← やめる</div>';
+    const video = document.getElementById('palmCamVideo');
+    const msg = document.getElementById('palmCamMsg');
+    const gen = yomiPalmCamGen;
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: false,
+        video: { facingMode: { ideal: yomiPalmFacing }, width: { ideal: 1920 }, height: { ideal: 1440 } },
+      });
+      // 待っている間に画面が変わっていたら、カメラをすぐ止める
+      if (gen !== yomiPalmCamGen || !document.body.contains(video)) { stream.getTracks().forEach((t) => t.stop()); return; }
+      yomiPalmStream = stream;
+      // ほかのボタンで画面が切り替わったり、ページを離れたりしたら、カメラを止める
+      yomiPalmCamWatch = setInterval(() => {
+        if (!document.body.contains(video) || document.hidden) yomiPalmCameraStop();
+      }, 800);
+      const settings = (stream.getVideoTracks()[0] && stream.getVideoTracks()[0].getSettings()) || {};
+      // 自撮り側のカメラは、鏡のように見えるほうが合わせやすいので左右を反転して映す
+      video.dataset.mirrored = settings.facingMode === 'user' ? '1' : '';
+      video.style.transform = video.dataset.mirrored ? 'scaleX(-1)' : '';
+      video.srcObject = stream;
+      await video.play().catch(() => {});
+      msg.textContent = '';
+      const shot = document.getElementById('palmCamShot');
+      if (shot) shot.disabled = false;
+    } catch (e) {
+      if (gen !== yomiPalmCamGen) return;
+      yomiPalmCameraStop();
+      msg.textContent = '';
+      const denied = e && (e.name === 'NotAllowedError' || e.name === 'SecurityError');
+      panel.innerHTML =
+        '<div class="mono" style="font-size:9px;color:var(--c-yomi);letter-spacing:1px;margin-bottom:10px;">// PALM SCAN · CAMERA</div>' +
+        '<div style="font-size:12px;line-height:1.8;color:var(--ink);margin:0 0 12px;">' +
+          (denied ? 'カメラの使用が許可されませんでした。ブラウザの設定でカメラを許可するか、選んで答える版で占ってください。' : 'カメラを起動できませんでした。選んで答える版で占ってください。') + '</div>' +
+        '<button class="reader-close-bottom mono" style="border-color:var(--c-yomi);color:var(--c-yomi);margin:0 0 8px;width:100%;" onclick="yomiPalmBegin()">選んで答える版へ</button>' +
+        '<div class="mono" style="font-size:9px;color:var(--ink-soft);text-align:center;cursor:pointer;" onclick="yomiPalmCameraIntro()">← 戻る</div>';
+    }
+  }
+  function yomiPalmSwitchCamera(){
+    yomiPalmFacing = yomiPalmFacing === 'environment' ? 'user' : 'environment';
+    yomiPalmCameraOpen();
+  }
+
+  // 撮る：画面に映っているとおりに、紫の四角の中だけを切り出す。手の形の外側は灰色にする
+  function yomiPalmCapture(){
+    const box = document.getElementById('palmCamBox');
+    const video = document.getElementById('palmCamVideo');
+    // 画面を離れている間にカメラが止まっていたら、起動し直す
+    if (!box || !video || !video.videoWidth || !yomiPalmStream) { yomiPalmCameraOpen(); return; }
+    const mirrored = !!video.dataset.mirrored;
+    const W = box.clientWidth, H = box.clientHeight;
+    const vw = video.videoWidth, vh = video.videoHeight;
+    const s = Math.max(W / vw, H / vh);            // object-fit:cover の倍率
+    const ox = (W - vw * s) / 2, oy = (H - vh * s) / 2;
+    const u = W / 120;                             // 手の図の座標1つ分が、画面上で何ピクセルか
+    // 切り取る四角を、カメラ映像のピクセルに直す
+    const srcW = PALM_CROP.w * u / s, srcH = PALM_CROP.h * u / s;
+    const outScale = Math.min(1, PALM_OUT_MAX / Math.max(srcW, srcH));
+    const outW = Math.round(srcW * outScale), outH = Math.round(srcH * outScale);
+    const k = outW / PALM_CROP.w;                  // 出力の、手の図の座標1つ分のピクセル
+    // 1) 画面に映っているとおりの映像を、切り取る四角の大きさで描く
+    const shot = document.createElement('canvas');
+    shot.width = outW; shot.height = outH;
+    const sc = shot.getContext('2d');
+    sc.save();
+    if (mirrored) { sc.translate(outW, 0); sc.scale(-1, 1); }
+    // 画面上の四角の左上（鏡に映した時は、映像の反対側）
+    const cropLeftScreen = mirrored ? (W - (PALM_CROP.x + PALM_CROP.w) * u) : PALM_CROP.x * u;
+    const sx = (cropLeftScreen - ox) / s, sy = (PALM_CROP.y * u - oy) / s;
+    sc.drawImage(video, sx, sy, srcW, srcH, 0, 0, outW, outH);
+    sc.restore();
+    // 2) 手の形（少し太らせたもの）の内側だけを残す
+    const maskC = document.createElement('canvas');
+    maskC.width = outW; maskC.height = outH;
+    const mc = maskC.getContext('2d');
+    mc.setTransform(k, 0, 0, k, -PALM_CROP.x * k, -PALM_CROP.y * k);
+    const outline = new Path2D(PALM_OUTLINE);
+    mc.fillStyle = '#000'; mc.fill(outline);
+    mc.lineWidth = 12; mc.lineJoin = 'round'; mc.strokeStyle = '#000'; mc.stroke(outline);
+    mc.setTransform(1, 0, 0, 1, 0, 0);
+    mc.globalCompositeOperation = 'source-in';
+    mc.drawImage(shot, 0, 0);
+    // 3) 灰色の上に重ねて、JPEGにする（JPEGに直すので、撮影日時や場所などの付加情報は入らない）
+    const out = document.createElement('canvas');
+    out.width = outW; out.height = outH;
+    const oc = out.getContext('2d');
+    oc.fillStyle = '#d1d5db'; oc.fillRect(0, 0, outW, outH);
+    oc.drawImage(maskC, 0, 0);
+    const dataUrl = out.toDataURL('image/jpeg', 0.88);
+    yomiPalmCameraStop();
+    yomiPalmPhoto = { dataUrl, b64: dataUrl.split(',')[1] || '', mirrored };
+    yomiPalmConfirm();
+  }
+
+  // 最後の画面：送る写真そのものを見せて、送るかどうかを決めてもらう（ここでの「送る」が同意）
+  function yomiPalmConfirm(){
+    const p = yomiPalmPhoto;
+    if (!p) { yomiPalmCameraIntro(); return; }
+    yomiPalmHit('camera_confirm');
+    if (window.heroTextboxShowYomi) window.heroTextboxShowYomi('これでいいかい？ 送るかどうかは、あんたが決めな。');
+    const panel = ensureYomiControlPanel();
+    panel.innerHTML =
+      '<div class="mono" style="font-size:9px;color:var(--c-yomi);letter-spacing:1px;margin-bottom:10px;">// 送る前の確認</div>' +
+      '<img src="' + p.dataUrl + '" alt="送る写真（手のひらの中央）" style="display:block;width:60%;margin:0 auto 10px;border-radius:8px;border:1px solid var(--line);">' +
+      '<div style="font-size:11px;line-height:1.8;color:var(--ink);margin:0 0 8px;">この写真だけを送ります。</div>' +
+      '<ul style="font-size:10px;line-height:1.7;color:var(--ink-soft);margin:0 0 10px;padding-left:1.2em;">' +
+        '<li>写真は、手相を読むためにGoogleのAI（Gemini API）へ送ります。日本の外で処理される場合があります。</li>' +
+        '<li>EternaLogは写真を保存しません。読み終えたら、このページからも消します。</li>' +
+        '<li>Googleは、不正な利用を見つけるために、写真を一定の期間だけ記録します。Googleのサービスの改善には使われません。</li>' +
+        '<li>18歳未満の方は、保護者の方の了承を得てから送ってください。</li>' +
+      '</ul>' +
+      '<div style="font-size:10px;margin:0 0 12px;"><a href="/privacy.html#palm" target="_blank" rel="noopener" style="color:var(--c-yomi);text-decoration:underline;">プライバシーポリシー（手相占いの写真について）</a></div>' +
+      '<button class="reader-close-bottom mono" style="border-color:var(--c-yomi);color:var(--c-yomi);margin:0 0 8px;width:100%;" onclick="yomiPalmSend()">この写真を送ってヨミに読んでもらう</button>' +
+      '<button class="reader-close-bottom mono" style="border-color:var(--line);color:var(--c-yomi);margin:0 0 8px;width:100%;" onclick="yomiPalmForgetPhoto(); yomiPalmCameraOpen();">撮り直す</button>' +
+      '<button class="reader-close-bottom mono" style="border-color:var(--line);color:var(--c-yomi);margin:0 0 8px;width:100%;" onclick="yomiPalmForgetPhoto(); yomiPalmBegin();">送らずに選んで答える版へ</button>';
+  }
+
+  function yomiPalmCameraProblem(text, canRetake){
+    yomiPalmForgetPhoto();
+    const panel = ensureYomiControlPanel();
+    panel.innerHTML =
+      '<div class="mono" style="font-size:9px;color:var(--c-yomi);letter-spacing:1px;margin-bottom:10px;">// PALM SCAN</div>' +
+      '<div style="font-size:12px;line-height:1.8;color:var(--ink);margin:0 0 12px;">' + text + '</div>' +
+      (canRetake ? '<button class="reader-close-bottom mono" style="border-color:var(--c-yomi);color:var(--c-yomi);margin:0 0 8px;width:100%;" onclick="yomiPalmCameraOpen()">撮り直す</button>' : '') +
+      '<button class="reader-close-bottom mono" style="border-color:' + (canRetake ? 'var(--line)' : 'var(--c-yomi)') + ';color:var(--c-yomi);margin:0 0 8px;width:100%;" onclick="yomiPalmBegin()">選んで答える版へ</button>' +
+      '<div class="mono" style="font-size:9px;color:var(--ink-soft);text-align:center;cursor:pointer;" onclick="yomiPalmBackToRoom()">← ヨミの部屋に戻る</div>';
+  }
+
+  // 送る：Workerに写真を渡し、ヨミの読み（線の分類と、写真で見えたこと）を受け取る
+  function yomiPalmSend(){
+    const p = yomiPalmPhoto;
+    if (!p || !p.b64) { yomiPalmCameraIntro(); return; }
+    yomiPalmHit('camera_send');
+    const req = fetch(PALM_PHOTO_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ image: p.b64, mirrored: !!p.mirrored }),
+    }).then(async (res) => {
+      let data = null;
+      try { data = await res.json(); } catch (e) {}
+      return { status: res.status, data };
+    }).catch(() => ({ status: 0, data: null }));
+    yomiPalmForgetPhoto();    // 送ったら、このページの中からも写真を消す
+    runBootOverlay(PALM_READ_LINES, '[ DONE ]', async () => {
+      const panel = ensureYomiControlPanel();
+      panel.innerHTML = '<div class="mono" style="font-size:10px;color:var(--c-yomi);text-align:center;padding:18px 0;">// ヨミが手を読んでいる...</div>';
+      const { status, data } = await req;
+      if (status === 200 && data && data.ok && data.reading) {
+        yomiPalmShowPhotoResult(data.reading);
+      } else if (status === 200 && data && data.ok === false) {
+        yomiPalmCameraProblem('線がよく見えなかったよ。明るいところで、手のひらを枠いっぱいに合わせて撮り直しておくれ。', true);
+      } else if (status === 429) {
+        yomiPalmCameraProblem(data && data.error === 'client_cap'
+          ? '今日はもう何度も見せてもらったね。カメラ版はまた明日。今日は選んで答える版でどうだい。'
+          : '今日のカメラ版は、もう受付を締めたよ。また明日おいで。選んで答える版なら、今すぐ占えるよ。', false);
+      } else if (status === 404) {
+        yomiPalmCameraProblem('カメラ版は、まだ準備中なんだ。選んで答える版で占っておくれ。', false);
+      } else {
+        yomiPalmCameraProblem('うまく読めなかった。少し時間をおいて試すか、選んで答える版で占っておくれ。', true);
+      }
+    });
+  }
+
+  function yomiPalmShowPhotoResult(reading){
+    const a = reading && reading.answers;
+    if (!a || !a.life || !a.head || !a.heart || !a.mount) { yomiPalmCameraProblem('うまく読めなかった。撮り直すか、選んで答える版で占っておくれ。', true); return; }
+    const r = yomiPalmBuild(a);
+    const seen = reading.seen || {};
+    r.fromPhoto = true;
+    if (reading.opening) r.opening = reading.opening;
+    r.lines.forEach((l, i) => { l.seen = seen[['life', 'head', 'heart'][i]] || ''; });
+    r.mountSeen = seen.mount || '';
+    yomiPalmLastResult = r;
+    yomiPalmHit('camera_result');
+    window.eternalogPlayYomiVideo('yomi_idle.mp4' + YOMI_VIDEO_VER, true, null, 1800);
+    if (window.heroTextboxShowYomi) window.heroTextboxShowYomi(r.opening);
+    const panel = ensureYomiControlPanel();
+    panel.innerHTML =
+      '<button class="reader-close-bottom mono" style="border-color:var(--c-yomi);color:var(--c-yomi);margin:0 0 8px;width:100%;" onclick="yomiPalmOpenResult()">手相の結果を開く</button>' +
+      '<button class="reader-close-bottom mono" style="border-color:var(--line);color:var(--c-yomi);margin:0 0 8px;width:100%;" onclick="yomiPalmIntro()">もう一度占う</button>' +
+      '<button class="reader-close-bottom mono" style="border-color:var(--line);color:var(--c-yomi);margin:0 0 8px;width:100%;" onclick="yomiPalmBackToRoom()">ほかの鑑定を見る</button>' +
+      '<div class="mono" style="font-size:9px;color:var(--ink-soft);text-align:center;cursor:pointer;" onclick="yomiExitToTomori(); removeYomiControlPanel();">// 燈のところへ戻る</div>';
+    yomiPalmOpenResult();
   }
 
   // 決済連携：ボタンを押すとStripe Checkoutのセッションを作成し、そちらへ遷移する。
@@ -6201,7 +6456,7 @@
     },
     'PRIVACY': {
       tag: '// PRIVACY', sub: 'プライバシーポリシー',
-      text: '当サイト(EternaLog)における、アクセス情報の取り扱いについて説明します。\n\n【アクセス解析について】\n当サイトは、Cloudflare Analyticsを利用しています。これはCookieを使用せず、個人を特定しない形で、アクセス数やページの閲覧状況などの集計情報のみを取得するものです。\n\nこのほか当サイトでは、サイトの改善のため、Cookieや個人を特定する情報を使わずに、ページの表示数・開かれたメニュー・ラジオの再生数・参照元のドメイン（例：google.com）などの集計情報のみを独自に記録しています。\n\nまた、当サイトはGoogle LLCが提供するアクセス解析ツール「Googleアナリティクス」を利用しています。Googleアナリティクスは、トラフィックデータの収集のためにCookieを使用しています。このデータは匿名で収集されており、個人を特定するものではありません。この機能は、ブラウザの設定でCookieを無効にすることで収集を拒否できます。また、Googleアナリティクス オプトアウト アドオン（https://tools.google.com/dlpage/gaoptout?hl=ja）を利用して無効にすることもできます。詳しくは、Googleのポリシーと規約（https://policies.google.com/technologies/partner-sites?hl=ja）をご確認ください。\n\n【広告について】\n当サイトは、第三者配信事業者(Googleを含む)による広告を掲載しています。これらの第三者配信事業者は、Cookieを使用して、ユーザーが当サイトや他のサイトにアクセスした際の情報に基づいて広告を配信することがあります。\n\nGoogleが使用するCookieにより、Googleおよびそのパートナーは、当サイトや他のインターネット上のサイトへのアクセス情報に基づいて広告を配信します。ユーザーは、<a href="https://adssettings.google.com/" target="_blank" rel="noopener noreferrer" style="color:var(--accent);text-decoration:underline;">Googleの広告設定ページ</a>でパーソナライズ広告を無効にできるほか、<a href="https://www.aboutads.info/choices/" target="_blank" rel="noopener noreferrer" style="color:var(--accent);text-decoration:underline;">www.aboutads.info</a>にアクセスすることで、第三者配信事業者によるCookieを使用したパーソナライズ広告の配信を無効にすることも可能です。\n\n【占い（ヨミの本格鑑定）でお預かりする情報について】\n本格鑑定では、生年月日・出生時刻・出生地をご入力いただきます。これらは鑑定の計算と鑑定文の作成のためだけに使用し、他の目的には使用しません。計算には運営者が開発した天体計算エンジン「LogiGrain」を、鑑定文の作成にはGoogleのAIサービス（Gemini API）を利用するため、これらのサービスに入力内容や計算結果を送信します。作成した鑑定結果（生年月日・出生地の表記を含みます）は、お支払いの確認と結果の再表示のため当サイトのサーバーに7日間保存し、その後自動的に削除します。また、同じ端末で結果を見返せるよう、お使いのブラウザ内にも鑑定結果を保存します（ブラウザの閲覧データを削除すると消えます）。お支払いは決済サービス「Stripe」を通じて行われ、クレジットカード情報を当サイトが受け取ったり保存したりすることはありません。\n\n【お問い合わせフォームについて】\nお問い合わせの際にご入力いただいたお名前・メールアドレス・お問い合わせ内容は、お問い合わせへの回答のためにのみ使用し、それ以外の目的での利用や、第三者への提供は行いません。\n\n【免責事項】\n当サイトのコンテンツは、AIによって生成された文章を含みます。内容の正確性については万全を期していますが、利用によって生じたいかなる損害についても、当サイトは責任を負いかねます。\n\n【お問い合わせ】\n本ポリシーに関するご質問は、CONTACTページよりご連絡ください。\n\n制定日:2026年7月17日(2026年7月28日、2026年9月21日、2026年10月18日、2026年12月7日改定)'
+      text: '当サイト(EternaLog)における、アクセス情報の取り扱いについて説明します。\n\n【アクセス解析について】\n当サイトは、Cloudflare Analyticsを利用しています。これはCookieを使用せず、個人を特定しない形で、アクセス数やページの閲覧状況などの集計情報のみを取得するものです。\n\nこのほか当サイトでは、サイトの改善のため、Cookieや個人を特定する情報を使わずに、ページの表示数・開かれたメニュー・ラジオの再生数・参照元のドメイン（例：google.com）などの集計情報のみを独自に記録しています。\n\nまた、当サイトはGoogle LLCが提供するアクセス解析ツール「Googleアナリティクス」を利用しています。Googleアナリティクスは、トラフィックデータの収集のためにCookieを使用しています。このデータは匿名で収集されており、個人を特定するものではありません。この機能は、ブラウザの設定でCookieを無効にすることで収集を拒否できます。また、Googleアナリティクス オプトアウト アドオン（https://tools.google.com/dlpage/gaoptout?hl=ja）を利用して無効にすることもできます。詳しくは、Googleのポリシーと規約（https://policies.google.com/technologies/partner-sites?hl=ja）をご確認ください。\n\n【広告について】\n当サイトは、第三者配信事業者(Googleを含む)による広告を掲載しています。これらの第三者配信事業者は、Cookieを使用して、ユーザーが当サイトや他のサイトにアクセスした際の情報に基づいて広告を配信することがあります。\n\nGoogleが使用するCookieにより、Googleおよびそのパートナーは、当サイトや他のインターネット上のサイトへのアクセス情報に基づいて広告を配信します。ユーザーは、<a href="https://adssettings.google.com/" target="_blank" rel="noopener noreferrer" style="color:var(--accent);text-decoration:underline;">Googleの広告設定ページ</a>でパーソナライズ広告を無効にできるほか、<a href="https://www.aboutads.info/choices/" target="_blank" rel="noopener noreferrer" style="color:var(--accent);text-decoration:underline;">www.aboutads.info</a>にアクセスすることで、第三者配信事業者によるCookieを使用したパーソナライズ広告の配信を無効にすることも可能です。\n\n【占い（ヨミの本格鑑定）でお預かりする情報について】\n本格鑑定では、生年月日・出生時刻・出生地をご入力いただきます。これらは鑑定の計算と鑑定文の作成のためだけに使用し、他の目的には使用しません。計算には運営者が開発した天体計算エンジン「LogiGrain」を、鑑定文の作成にはGoogleのAIサービス（Gemini API）を利用するため、これらのサービスに入力内容や計算結果を送信します。作成した鑑定結果（生年月日・出生地の表記を含みます）は、お支払いの確認と結果の再表示のため当サイトのサーバーに7日間保存し、その後自動的に削除します。また、同じ端末で結果を見返せるよう、お使いのブラウザ内にも鑑定結果を保存します（ブラウザの閲覧データを削除すると消えます）。お支払いは決済サービス「Stripe」を通じて行われ、クレジットカード情報を当サイトが受け取ったり保存したりすることはありません。\n\n【手相占い（カメラ版）の写真について】\nヨミの手相占いのカメラ版では、お使いの端末のカメラで左手の手のひらを撮影していただきます。撮影した写真は、まずお使いのブラウザの中で手のひらの中央だけに切り取り、指先（指紋のある部分）と手の形の外側は送らないよう取り除きます。切り取った写真は送る前の確認画面でお見せし、「この写真を送ってヨミに読んでもらう」を押した場合にのみ送信します。送らずに、カメラを使わない版（選んで答える版）で占うこともできます。\n\n送信した写真は、手相を読み取って鑑定文を作るためだけに使用し、他の目的には使用しません。読み取りにはGoogle LLC（アメリカ合衆国）が提供するAIサービス「Gemini API」を利用するため、写真を同社に送信します。写真はGoogleの設備で処理され、日本以外の国（アメリカ合衆国など）で処理される場合があります。当サイトはGemini APIを有料の利用条件で利用しており、この条件では、送信した写真がGoogleのサービスの改善に使われることはなく、不正な利用を検知するために一定の期間だけ記録されます。\n\nアメリカ合衆国には、日本の個人情報保護法のような包括的な連邦法はなく、分野ごとの法律や州法によって個人情報が保護されています。\n\n当サイトは、写真を当サイトのサーバーに保存せず、記録（ログ）にも残しません。お使いのブラウザにも保存せず、送信後はページの中からも消去します。鑑定結果もどこにも保存しません。なお、利用回数の上限を管理するため、接続元のIPアドレスをそのまま残さず、日付と組み合わせて変換した値を2日間だけ保存します。\n\n18歳未満の方は、保護者の方の了承を得てからご利用ください。\n\n【お問い合わせフォームについて】\nお問い合わせの際にご入力いただいたお名前・メールアドレス・お問い合わせ内容は、お問い合わせへの回答のためにのみ使用し、それ以外の目的での利用や、第三者への提供は行いません。\n\n【免責事項】\n当サイトのコンテンツは、AIによって生成された文章を含みます。内容の正確性については万全を期していますが、利用によって生じたいかなる損害についても、当サイトは責任を負いかねます。\n\n【お問い合わせ】\n本ポリシーに関するご質問は、CONTACTページよりご連絡ください。\n\n制定日:2026年7月17日(2026年7月28日、2026年9月21日、2026年10月18日、2026年12月7日、2026年12月14日改定)'
     },
     'OPERATOR': {
       tag: '// OPERATOR', sub: '運営者情報',
