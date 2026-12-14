@@ -787,6 +787,55 @@
   .charnav-icon-wrap.rururu{ background:linear-gradient(150deg,#ffe4ea,#ffc0cf); }
   .charnav-icon-wrap.shat{ background:linear-gradient(150deg,#fff3d9,#ffe1a3); }
 
+  /* ===== チャンネルの帯（2026年12月14日：燈モニタ中心の画面の2段階目） =====
+     モニタのすぐ下に並ぶ、テレビのリモコンのような帯。押すと燈が tune を打ち込み、モニタが切り替わる。
+     今のCHARACTERSの丸いアイコン列の代わり。まずは CH-01燈・CH-02ヨミ・CH-03ラジオ の3つ。 */
+  .chstrip{
+    margin:12px 16px 0; padding:8px 4px; border-radius:14px;
+    background:rgba(255,255,255,.72); border:1px solid rgba(0,90,200,.16);
+    box-shadow:0 4px 14px rgba(20,60,110,.10);
+    display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:4px;
+  }
+  .chstrip-btn{
+    appearance:none; border:0; margin:0; font:inherit; color:inherit; cursor:pointer;
+    display:flex; flex-direction:column; align-items:center; gap:3px;
+    min-height:68px; padding:6px 0 4px; border-radius:10px; background:transparent;
+    transition:background .2s ease; -webkit-tap-highlight-color:transparent;
+  }
+  .chstrip-btn.on{ background:rgba(0,90,200,.10); }
+  .chstrip-btn:focus-visible{ outline:2px solid var(--accent); outline-offset:1px; }
+  .chstrip-icon{ position:relative; display:block; width:40px; height:40px; }
+  .chstrip-icon img{
+    display:block; width:100%; height:100%; box-sizing:border-box; object-fit:cover;
+    border-radius:10px; border:2px solid var(--chc); background:#fff;
+    transition:transform .12s ease;
+  }
+  .chstrip-btn:active .chstrip-icon img{ transform:scale(.92); }
+  .chstrip-btn.on .chstrip-icon img{ box-shadow:0 0 0 2px #fff, 0 0 10px color-mix(in srgb, var(--chc) 55%, transparent); }
+  .chstrip-no{ font-size:7.5px; letter-spacing:.5px; color:var(--ink-soft); }
+  .chstrip-name{ font-size:10.5px; font-weight:700; color:color-mix(in srgb, var(--chc) 78%, #000); }
+  /* モニタの中の「チャンネルの画面」。燈の映像の上に重ねて、ラジオのブースなどを映す */
+  .hero-ch-screen{
+    position:absolute; inset:0; z-index:3; background:#0a0812;
+    opacity:0; visibility:hidden; transition:opacity .35s ease, visibility 0s linear .35s; pointer-events:none;
+  }
+  .hero-ch-screen.show{ opacity:1; visibility:visible; transition:opacity .35s ease; }
+  .hero-ch-screen img{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:center center; }
+  .hero-ch-screen::after{
+    content:''; position:absolute; inset:0; pointer-events:none;
+    background-image:repeating-linear-gradient(0deg, rgba(255,255,255,.05) 0 1px, transparent 1px 3px);
+  }
+  .hero-video-frame.ch-radio .nav-terminal,
+  .hero-video-frame.ch-radio .ad-trans{ display:none; }
+  .hero-monitor-shell.ch-radio .guide-corner{ border-color:rgba(225,29,72,.55); }
+  .ch-panel{ margin:10px 16px 0; padding:12px 12px 10px; border-radius:10px; }
+  .ch-panel-acts{ display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:6px; margin-bottom:8px; }
+  .ch-panel-acts button{
+    min-height:44px; padding:4px 6px; border-radius:10px; background:#fff; cursor:pointer;
+    font-family:'Noto Sans JP',sans-serif; font-size:11.5px; font-weight:500; line-height:1.3; color:#0a1420;
+  }
+  .ch-panel-back{ font-size:9px; color:var(--ink-soft); text-align:center; cursor:pointer; padding:4px 0; }
+
   /* ===== SECTION LABEL ===== */
   .sec-label{
     display:flex;align-items:center;gap:8px;
@@ -1308,6 +1357,8 @@
         <div id="yomiCalcLog" class="mono"></div>
         <div id="yomiCalcSuccess" class="mono">[ SUCCESS ]</div>
       </div>
+      <!-- チャンネルの画面（2026年12月14日）：CH-03などで、燈の映像の上に重ねて映す -->
+      <div id="heroChScreen" class="hero-ch-screen" aria-hidden="true"></div>
       <div id="heroHolo" class="hero-holo"></div>
       <div id="heroGlitchLayer" class="hero-glitch-overlay"></div>
       <div id="heroNoiseLine" class="hero-noise-line"></div>
@@ -1369,59 +1420,21 @@
     </div>
   </section>
 
-  <!-- PILL NAV -->
-  <h2 class="sec-label mono">// CHARACTERS</h2>
-  <nav class="charnav">
-    <div class="charnav-item" onclick="openCharacterProfile('tomori')">
-      <div class="charnav-icon-wrap tomori" style="color:var(--c-tomori);">
-        <span class="charnav-ring"></span>
-        <span class="charnav-corner tl"></span><span class="charnav-corner tr"></span>
-        <span class="charnav-corner bl"></span><span class="charnav-corner br"></span>
-        <img src="center-tomori.png" alt="燈" style="border-color:var(--c-tomori);" onerror="this.style.visibility='hidden'">
-        <span class="charnav-status" data-char="tomori"></span>
-      </div>
-      <span class="charnav-label" style="color:var(--c-tomori);">燈</span>
-    </div>
-    <div class="charnav-item" onclick="openCharacterProfile('nyamo')">
-      <div class="charnav-icon-wrap nyamo" style="color:var(--c-nyamo);">
-        <span class="charnav-ring"></span>
-        <span class="charnav-corner tl"></span><span class="charnav-corner tr"></span>
-        <span class="charnav-corner bl"></span><span class="charnav-corner br"></span>
-        <img src="char-nyamo.png" alt="ニャモ" style="border-color:var(--c-nyamo);" onerror="this.style.visibility='hidden'">
-        <span class="charnav-status" data-char="nyamo"></span>
-      </div>
-      <span class="charnav-label" style="color:var(--c-nyamo);">ニャモ</span>
-    </div>
-    <div class="charnav-item" onclick="openCharacterProfile('yomi')">
-      <div class="charnav-icon-wrap yomi" style="color:var(--c-yomi);">
-        <span class="charnav-ring"></span>
-        <span class="charnav-corner tl"></span><span class="charnav-corner tr"></span>
-        <span class="charnav-corner bl"></span><span class="charnav-corner br"></span>
-        <img src="char-yomi.png" alt="ヨミ" style="border-color:var(--c-yomi);" onerror="this.style.visibility='hidden'">
-        <span class="charnav-status" data-char="yomi"></span>
-      </div>
-      <span class="charnav-label" style="color:var(--c-yomi);">ヨミ</span>
-    </div>
-    <div class="charnav-item" onclick="openCharacterProfile('rururu')">
-      <div class="charnav-icon-wrap rururu" style="color:var(--c-rururu);">
-        <span class="charnav-ring"></span>
-        <span class="charnav-corner tl"></span><span class="charnav-corner tr"></span>
-        <span class="charnav-corner bl"></span><span class="charnav-corner br"></span>
-        <img src="char-rururu.png" alt="ルルル" style="border-color:var(--c-rururu);" onerror="this.style.visibility='hidden'">
-        <span class="charnav-status" data-char="rururu"></span>
-      </div>
-      <span class="charnav-label" style="color:var(--c-rururu);">ルルル</span>
-    </div>
-    <div class="charnav-item" onclick="openCharacterProfile('shat')">
-      <div class="charnav-icon-wrap shat" style="color:var(--c-shat);">
-        <span class="charnav-ring"></span>
-        <span class="charnav-corner tl"></span><span class="charnav-corner tr"></span>
-        <span class="charnav-corner bl"></span><span class="charnav-corner br"></span>
-        <img src="char-shat.png" alt="シャト" style="border-color:var(--c-shat);" onerror="this.style.visibility='hidden'">
-        <span class="charnav-status" data-char="shat"></span>
-      </div>
-      <span class="charnav-label" style="color:var(--c-shat);">シャト</span>
-    </div>
+  <!-- CHANNEL STRIP（2026年12月14日）：モニタのチャンネルを切り替える帯。以前のCHARACTERSの丸いアイコン列の代わり。
+       キャラの紹介は右上メニューの CHARACTERS から開ける。 -->
+  <nav class="chstrip" id="chStrip" aria-label="モニタのチャンネル">
+    <button type="button" class="chstrip-btn on" data-ch="tomori" data-char="tomori" aria-pressed="true" onclick="eternalogTune('tomori')">
+      <span class="chstrip-icon" style="--chc:var(--c-tomori);"><img src="center-tomori.png" alt="" onerror="this.style.visibility='hidden'"></span>
+      <span class="chstrip-no mono">CH-01</span><span class="chstrip-name" style="--chc:var(--c-tomori);">燈</span>
+    </button>
+    <button type="button" class="chstrip-btn" data-ch="yomi" data-char="yomi" aria-pressed="false" onclick="eternalogTune('yomi')">
+      <span class="chstrip-icon" style="--chc:var(--c-yomi);"><img src="char-yomi.png" alt="" onerror="this.style.visibility='hidden'"></span>
+      <span class="chstrip-no mono">CH-02</span><span class="chstrip-name" style="--chc:var(--c-yomi);">ヨミ</span>
+    </button>
+    <button type="button" class="chstrip-btn" data-ch="radio" data-char="rururu" aria-pressed="false" onclick="eternalogTune('radio')">
+      <span class="chstrip-icon" style="--chc:var(--c-rururu);"><img src="char-rururu.png" alt="" onerror="this.style.visibility='hidden'"></span>
+      <span class="chstrip-no mono">CH-03</span><span class="chstrip-name" style="--chc:var(--c-rururu);">ラジオ</span>
+    </button>
   </nav>
 
   <!-- ACTIVITY FEED -->
@@ -2059,6 +2072,7 @@
       if (now - tapLastAt < 3000) return;               // 3秒の間を置く（それより速いタップは数えるだけ）
       try { if (window.eternalogRadioActive && window.eternalogRadioActive()) return; } catch (e) {}
       try { if (window.eternalogIsYomiMode && window.eternalogIsYomiMode()) return; } catch (e) {}
+      if (window.eternalogChannel && window.eternalogChannel !== 'tomori') return;
       tapLastAt = now;
       let kind = 'n';
       if (tapTimes.length >= 5) { kind = 'r'; tapTimes.length = 0; }
@@ -2077,7 +2091,18 @@
 
     // ===== パネルを閉じた時にデフォルトへ戻す（closeReader()から呼ばれる） =====
     window.heroTextboxReset = function(){
+      // チャンネルの帯でラジオ（CH-03）に切り替えている間は、パネルを閉じてもラジオの案内に戻す
+      if (window.eternalogChannel === 'radio' && window.eternalogChannelGuide) {
+        const g = window.eternalogChannelGuide('radio');
+        typeTwoLine(g.cmd, g.say, 'GUIDE');
+        return;
+      }
       typeTwoLine(DEFAULT_CMD, DEFAULT_TEXT, 'GUIDE');
+    };
+    // チャンネルの帯を押したとき：燈が tune ch-0X を打ち込み、ひと言添える（2026年12月14日）
+    window.heroTextboxTune = function(cmd, say){
+      window.__heroTextboxLastAt = Date.now();
+      typeTwoLine(cmd, say, 'TUNE');
     };
 
     // ===== 今後の実データ連携用（そのまま維持） =====
@@ -2275,7 +2300,8 @@
       if (!onlineIds.length) return;
 
       const id = onlineIds[Math.floor(Math.random() * onlineIds.length)];
-      const wrap = document.querySelector('.charnav-item[onclick*="' + id + '"] .charnav-icon-wrap');
+      // 2026年12月14日：キャラのアイコン列はチャンネルの帯に変わったので、帯にいるキャラ（燈・ヨミ・ルルル）だけがつぶやく
+      const wrap = document.querySelector('.chstrip-btn[data-char="' + id + '"] .chstrip-icon');
       if (!wrap) return;
 
       // 既に吹き出しが出ている場合は重ねない
@@ -2852,6 +2878,7 @@
     function tomoriVisible(){
       if (document.hidden) return false;
       if (window.eternalogIsYomiMode && window.eternalogIsYomiMode()) return false;
+      if (window.eternalogChannel && window.eternalogChannel !== 'tomori') return false;   // ラジオのチャンネルを映している間
       const reader = document.getElementById('reader');
       if (reader && reader.classList.contains('show')) {
         const fr = document.querySelector('.hero-video-frame');
@@ -3070,6 +3097,7 @@
       if (channelLine) channelLine.textContent = 'CH-02 · LIVE';
       const bezelLabel = document.getElementById('heroBezelLabel');
       if (bezelLabel) bezelLabel.textContent = 'YOMI-CAM // CH-02 LIVE';
+      if (window.eternalogMarkChannel) window.eternalogMarkChannel('yomi');
     };
 
     // ヨミの動画を再生する。loop=trueならendedのたびに頭から再生し続け、
@@ -3145,6 +3173,7 @@
       if (channelLine) channelLine.textContent = 'CH-01 · LIVE';
       const bezelLabel = document.getElementById('heroBezelLabel');
       if (bezelLabel) bezelLabel.textContent = 'TOMORI-CAM // CH-01 LIVE';
+      if (window.eternalogMarkChannel) window.eternalogMarkChannel('tomori');
       if (avatarActive()) {
         // アバターに戻す：ヨミの動画を止めて外し、燈のアバターを動かし直す
         clearTimeout(switchTimer); busy = false;
@@ -3155,6 +3184,8 @@
       crossfadeTo(pickIdle());
     };
 
+    // チャンネルの帯から、モニタの砂嵐だけを呼べるようにする（2026年12月14日）
+    window.eternalogMonitorGlitch = function(){ triggerNoiseGlitch(); };
     // 切り替え瞬間の「色ブロックグリッチ＋筐体シェイク＋ノイズライン」演出
     function triggerNoiseGlitch(){
       const frame = document.querySelector('.hero-video-frame');
@@ -3345,7 +3376,7 @@
   // 一度でもラジオを聴いたら、この案内は出なくなる（端末の中だけで覚える。会員登録や顧客情報は持たない）。
   window.eternalogShowFirstGuide = async function(){
     if (document.getElementById('firstGuide')) return;
-    const inYomi = () => window.eternalogYomiEntry || (window.eternalogIsYomiMode && window.eternalogIsYomiMode());
+    const inYomi = () => window.eternalogYomiEntry || (window.eternalogIsYomiMode && window.eternalogIsYomiMode()) || (window.eternalogChannel && window.eternalogChannel !== 'tomori');
     if (inYomi()) return;
     let latest = null;
     try {
@@ -6502,6 +6533,181 @@
       else openReaderPanel('YOMI');
     }, 1550);
   }
+
+  // ===== チャンネルの帯（2026年12月14日：燈モニタ中心の画面の2段階目） =====
+  // 帯を押すと、燈がGUIDE欄に tune ch-0X を打ち込み、ひと言添えてから、モニタを切り替える。
+  // CH-02（ヨミ）は、今のヨミの部屋に入る処理をそのまま使う。CH-03（ラジオ）は、モニタにブースを映し、
+  // モニタの下に「最新回を聴く・過去の回・お便りを送る」を出す。ラジオの再生そのものは、今までどおりパネルで行う。
+  window.eternalogChannel = 'tomori';
+  const CHANNEL_GUIDE = {
+    tomori: { cmd: 'tomori@eternalog:~$ tune ch-01', say: 'おかえり。今日はどこを見ていく？下の帯で、モニタを切り替えられるよ。' },
+    yomi:   { cmd: 'tomori@eternalog:~$ tune ch-02', say: 'ヨミの部屋につなぐね。' },
+    radio:  { cmd: 'tomori@eternalog:~$ tune ch-03', say: 'ルルルとニャモのラジオだよ。最新回、流してみる？' }
+  };
+  window.eternalogChannelGuide = (ch) => CHANNEL_GUIDE[ch] || CHANNEL_GUIDE.tomori;
+  // 帯の見た目だけを今のチャンネルに合わせる（ヨミの部屋への出入りは、ほかの入口からでもここを通る）
+  window.eternalogMarkChannel = function(ch){
+    window.eternalogChannel = ch;
+    document.querySelectorAll('#chStrip .chstrip-btn').forEach((b) => {
+      const on = b.getAttribute('data-ch') === ch;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+  };
+  let tuneBusyUntil = 0;
+  function chScrollToMonitor(){
+    const el = document.querySelector('.hero');
+    if (el && !heroMonitorVisible()) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  // ヨミの部屋で、いま「燈のもとへ戻る」が出ているか（出ていない＝支払いや鑑定の途中なので、帯では切り替えない）
+  function yomiCanLeave(){
+    return !!document.querySelector('[onclick*="yomiExitToTomori"]');
+  }
+  function leaveYomiThen(after){
+    removeYomiControlPanel();
+    yomiStopCalcOverlay();
+    runBootOverlay(YOMI_SWITCH_OUT_LINES, '[ SUCCESS ]', () => {
+      if (window.eternalogExitYomiMode) window.eternalogExitYomiMode();
+      after();
+    });
+  }
+
+  // ----- CH-03 ラジオ -----
+  let chRadioLatest = null;
+  function chRadioFetchLatest(){
+    if (chRadioLatest) return;
+    fetch(EARTH_SIGNAL_URL + 'rururu?limit=1', { cache: 'no-store' })
+      .then((r) => r.ok ? r.json() : null)
+      .then((d) => {
+        const it = d && Array.isArray(d.items) ? d.items[d.items.length - 1] : null;
+        if (!it || !Array.isArray(it.conversation)) return;
+        if (!rururuDataCache.some((c) => c.id === it.id)) rururuDataCache.push(it);
+        chRadioLatest = it;
+      }).catch(() => {});
+  }
+  function chRadioEnter(){
+    window.eternalogMarkChannel('radio');
+    const fg = document.getElementById('firstGuide'); if (fg) fg.remove();
+    if (window.eternalogMonitorGlitch) window.eternalogMonitorGlitch();
+    const scr = document.getElementById('heroChScreen');
+    if (scr) {
+      if (!scr.firstChild) scr.innerHTML = '<img src="eternaradio-booth.jpg" alt="">';
+      scr.classList.add('show');
+    }
+    const frame = document.querySelector('.hero-video-frame'); if (frame) frame.classList.add('ch-radio');
+    const shell = document.querySelector('.hero-monitor-shell'); if (shell) shell.classList.add('ch-radio');
+    const subjectLine = document.getElementById('heroSubjectLine');
+    if (subjectLine) subjectLine.innerHTML = 'SUBJECT // ルルル-RURURU-<br><span class="ok">● STATUS: ON AIR</span>';
+    const channelLine = document.getElementById('heroChannelLine'); if (channelLine) channelLine.textContent = 'CH-03 · LIVE';
+    const bezelLabel = document.getElementById('heroBezelLabel'); if (bezelLabel) bezelLabel.textContent = 'RADIO-CAM // CH-03 ETERNARADIO';
+    if (window.tomoriAvatarSetPaused) window.tomoriAvatarSetPaused(true, 'channel');
+    ['heroVideo', 'heroVideoB'].forEach((id) => { const v = document.getElementById(id); if (v) v.pause(); });
+    chRadioShowPanel();
+    chRadioFetchLatest();
+  }
+  function chRadioLeave(){
+    const scr = document.getElementById('heroChScreen'); if (scr) scr.classList.remove('show');
+    const frame = document.querySelector('.hero-video-frame'); if (frame) frame.classList.remove('ch-radio');
+    const shell = document.querySelector('.hero-monitor-shell'); if (shell) shell.classList.remove('ch-radio');
+    const p = document.getElementById('radioControlPanel'); if (p) p.remove();
+    const subjectLine = document.getElementById('heroSubjectLine');
+    if (subjectLine) subjectLine.innerHTML = 'SUBJECT // 燈-TOMORI-<br><span class="ok">● STATUS: ACTIVE</span>';
+    const channelLine = document.getElementById('heroChannelLine'); if (channelLine) channelLine.textContent = 'CH-01 · LIVE';
+    const bezelLabel = document.getElementById('heroBezelLabel'); if (bezelLabel) bezelLabel.textContent = 'TOMORI-CAM // CH-01 LIVE';
+    if (window.tomoriAvatarSetPaused) window.tomoriAvatarSetPaused(false, 'channel');
+    ['heroVideo', 'heroVideoB'].forEach((id) => { const v = document.getElementById(id); if (v && v.getAttribute('src')) v.play().catch(() => {}); });
+    window.eternalogMarkChannel('tomori');
+  }
+  function chRadioShowPanel(){
+    let panel = document.getElementById('radioControlPanel');
+    if (!panel) {
+      panel = document.createElement('div');
+      panel.id = 'radioControlPanel';
+      panel.className = 'ch-panel';
+      panel.style.cssText = 'border:1px solid var(--c-rururu);background:rgba(225,29,72,.05);';
+      const hero = document.querySelector('.hero');
+      if (!hero) return;
+      hero.insertAdjacentElement('afterend', panel);
+    }
+    panel.innerHTML =
+      '<div class="ch-panel-acts">' +
+        '<button type="button" data-act="play" style="border:1px solid var(--c-rururu);">▶ 最新回を聴く</button>' +
+        '<button type="button" data-act="list" style="border:1px solid var(--c-rururu);">過去の回</button>' +
+        '<button type="button" data-act="letter" style="border:1px solid var(--c-rururu);">お便りを送る</button>' +
+      '</div>' +
+      '<div class="ch-panel-back mono" data-act="back">← 燈のもとへ戻る</div>';
+    panel.querySelectorAll('[data-act]').forEach((el) => {
+      el.addEventListener('click', () => chRadioAct(el.getAttribute('data-act')));
+    });
+  }
+  function chRadioAct(act){
+    if (act === 'back') { window.eternalogTune('tomori'); return; }
+    if (act === 'play' && chRadioLatest) {
+      // 押した操作のまま、パネルを開いて最新回を出し、「音声で聴く」を押す（スマホで音を出すため、待たずに続けて行う）
+      try { localStorage.setItem('eternalog_radio_tried', '1'); } catch (e) {}
+      try { if (window.gtag) window.gtag('event', 'channel_radio_play', { episode: chRadioLatest.id }); } catch (e) {}
+      if (window.heroTextboxTune) window.heroTextboxTune('tomori@eternalog:~$ play eternaradio --latest', '最新回、流すね。');
+      setReaderTheme('rururu');
+      document.getElementById('readerBack').classList.add('show');
+      const reader = document.getElementById('reader');
+      reader.classList.add('show');
+      if (window.tomoriAvatarOnReaderOpen) window.tomoriAvatarOnReaderOpen('rururu');
+      showRururuDetail(chRadioLatest.id);
+      const sb = [...document.querySelectorAll('#readerBody button')].find((b) => /音声で聴く/.test(b.textContent));
+      if (sb) sb.click();
+      return;
+    }
+    // 過去の回・お便り：放送の一覧を開く（お便りの受付は一覧のいちばん上にある）
+    stub('RURURU');
+    if (act === 'letter') {
+      let tries = 0;
+      const t = setInterval(() => {
+        tries++;
+        const btn = document.querySelector('#readerBody .el-letter-toggle');
+        if (btn) { clearInterval(t); btn.click(); btn.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+        else if (tries > 20) clearInterval(t);
+      }, 250);
+    }
+  }
+
+  // ----- 帯を押したとき -----
+  window.eternalogTune = function(target){
+    const now = Date.now();
+    if (now < tuneBusyUntil) return;
+    const cur = (window.eternalogIsYomiMode && window.eternalogIsYomiMode()) ? 'yomi' : window.eternalogChannel;
+    chScrollToMonitor();
+    if (target === cur) {
+      if (target === 'radio') chRadioShowPanel();
+      return;
+    }
+    if (cur === 'yomi' && !yomiCanLeave()) {
+      if (window.heroTextboxShowYomi) window.heroTextboxShowYomi('……まだ鑑定の途中だよ。ひと区切りついてから、切り替えておくれ。');
+      return;
+    }
+    tuneBusyUntil = now + 2500;
+    try { if (window.gtag) window.gtag('event', 'channel_tune', { channel: target }); } catch (e) {}
+    const g = CHANNEL_GUIDE[target] || CHANNEL_GUIDE.tomori;
+
+    if (target === 'yomi') {
+      if (typeof YOMI_PAID_ENABLED !== 'undefined' && !YOMI_PAID_ENABLED) { tuneBusyUntil = 0; stub('YOMI'); return; }
+      if (window.heroTextboxTune) window.heroTextboxTune(g.cmd, g.say);
+      setTimeout(() => { if (cur === 'radio') chRadioLeave(); startYomiFullDivination(); }, 900);
+      return;
+    }
+    if (cur === 'yomi') {
+      if (window.heroTextboxTune) window.heroTextboxTune(g.cmd, g.say);
+      leaveYomiThen(() => {
+        if (target === 'radio') chRadioEnter();
+        if (window.heroTextboxTune) window.heroTextboxTune(g.cmd, g.say);
+      });
+      return;
+    }
+    if (window.heroTextboxTune) window.heroTextboxTune(g.cmd, g.say);
+    setTimeout(() => {
+      if (target === 'radio') chRadioEnter();
+      else { chRadioLeave(); if (window.eternalogMonitorGlitch) window.eternalogMonitorGlitch(); if (window.tomoriStopSpeak) window.tomoriStopSpeak(); }
+    }, 700);
+  };
 
   function stub(name){
     if (window.heroTextboxReact) window.heroTextboxReact(name);
