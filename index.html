@@ -4915,12 +4915,303 @@
         '<button class="reader-close-bottom mono" style="border-color:var(--c-yomi);color:var(--c-yomi);margin:0 0 8px;width:100%;" onclick="yomiFlowStartPayment()">本格鑑定を始める（' + YOMI_PRICE_LABEL + '）</button>' +
         // 2026年11月24日：相性鑑定（二人分の三つの占術を突き合わせる）
         '<button class="reader-close-bottom mono" style="border-color:var(--c-yomi);color:var(--c-yomi);margin:0 0 8px;width:100%;" onclick="yomiFlowStartPayment(\'compat\')">相性鑑定を始める（' + YOMI_PRICE_LABEL + '）</button>' +
+        // 2026年12月14日：手相占い（無料・カメラなしの選んで答える版）
+        '<button class="reader-close-bottom mono" style="border-color:var(--c-yomi);color:var(--c-yomi);margin:0 0 8px;width:100%;" onclick="yomiPalmStart()">手相を見てもらう（無料）</button>' +
         (yomiLoadLastReading()
           ? '<button class="reader-close-bottom mono" style="border-color:var(--line);color:var(--c-yomi);margin:0 0 8px;width:100%;" onclick="showYomiLastReading()">前回の鑑定結果を見る</button>'
           : '') +
         '<div style="font-size:10px;line-height:1.6;color:var(--ink-soft);margin:0 0 8px;">※鑑定結果には、あとで見返せる専用リンクが付きます（7日間有効）。7日を過ぎると見られなくなるため、手元に残したい方はスクリーンショットなどで保存してください。お支払い後、鑑定を受け取る前にページを閉じてしまった場合は、同じ端末・同じブラウザであれば続きから再開できます。</div>' +
         '<div class="mono" style="font-size:9px;color:var(--ink-soft);text-align:center;cursor:pointer;" onclick="yomiExitToTomori(); removeYomiControlPanel();">← 燈のもとへ戻る</div>';
     }
+  }
+
+  // ===== ヨミの手相占い（無料・選んで答える版。2026年12月14日） =====
+  // カメラも写真も使わない。自分の左手を見ながら4問に答えると、用意した文から鑑定を組み立てる。
+  // 答えも結果もサーバーやブラウザに保存しない（このページを開いている間だけ覚えておく）。
+  // 鑑定文は「線の答え（9文）」「星の丘（3文）」「頭脳線×感情線（9文）」「生命線×星の丘（9文）」を組み合わせ、
+  // 4問の答えの組み合わせ81通りそれぞれで中身が変わる。同じ答えなら、いつでも同じ結果になる。
+  const PALM_SWITCH_IN_LINES = [
+    '> ESTABLISHING LINK TO 観月ヨミ...',
+    '> CALIBRATING PALM SCANNER......... [OK]',
+    '> INPUT MODE: MANUAL (NO CAMERA)',
+    '> READY.'
+  ];
+  const PALM_READ_LINES = [
+    '> PARSING PALM LINES...',
+    '> MAPPING 7 STAR MOUNTS......... [OK]',
+    '> COMPOSING READING...'
+  ];
+  // 手の図（左手・手のひら側。親指が右に来る）。座標は viewBox 0 0 120 150
+  const PALM_OUTLINE = 'M34 146 C28 130 22 112 22 92 L22 64 C22 52 20 44 21 40 C22 33 31 33 32 40 L34 58 L35 30 C35 22 46 22 46 30 L47 55 L49 22 C49 13 61 13 61 22 L61 55 L63 30 C63 22 74 22 74 30 L75 64 C78 72 84 74 91 67 L105 50 C109 44 117 48 114 56 L98 88 C92 100 90 110 88 120 C86 132 84 140 84 146 Z';
+  const PALM_PATHS = {
+    life: { wide: 'M77 71 C44 86 46 126 66 144', mid: 'M77 71 C58 86 60 120 73 144', narrow: 'M77 71 C72 88 76 118 82 141' },
+    head: { straight: 'M77 73 C60 74 42 76 26 78', slight: 'M77 73 C60 76 44 84 28 92', deep: 'M77 73 C62 80 44 98 32 116' },
+    heart: { index: 'M22 68 C40 66 58 66 71 56', between: 'M22 68 C38 66 52 64 62 55', middle: 'M22 68 C34 67 44 66 54 63' },
+  };
+  const PALM_MOUNT_SHAPES = {
+    venus: '<ellipse cx="81" cy="106" rx="8" ry="14"/>',
+    luna: '<ellipse cx="33" cy="120" rx="9" ry="15"/>',
+    fingers: '<circle cx="27" cy="59" r="4.5"/><circle cx="41" cy="57" r="4.5"/><circle cx="55" cy="57" r="4.5"/><circle cx="69" cy="59" r="4.5"/>',
+  };
+  // 図を描く。hi は強調する部分（{ life:'wide' } や { mount:'luna' }）、base は薄く描く線
+  function palmSvg(hi, opts){
+    const o = opts || {};
+    const h = hi || {};
+    const faint = (d) => '<path d="' + d + '" fill="none" stroke="#cbd5e1" stroke-width="1.6" stroke-linecap="round"/>';
+    const strong = (d) => '<path d="' + d + '" fill="none" stroke="#7c3aed" stroke-width="3" stroke-linecap="round"/>';
+    let s = '<svg viewBox="0 0 120 150" width="' + (o.w || 84) + '" height="' + Math.round((o.w || 84) * 1.25) + '" role="img" aria-hidden="true" style="display:block;margin:0 auto;">';
+    s += '<path d="' + PALM_OUTLINE + '" fill="#fffdf9" stroke="#94a3b8" stroke-width="1.6" stroke-linejoin="round"/>';
+    if (h.mount) s += '<g fill="rgba(124,58,237,.22)" stroke="#7c3aed" stroke-width="1.2">' + PALM_MOUNT_SHAPES[h.mount] + '</g>';
+    // 薄い線は、強調していない線の「ふつうの形」を参考として描く
+    if (o.guides) {
+      if (!h.life) s += faint(PALM_PATHS.life.mid);
+      if (!h.head) s += faint(PALM_PATHS.head.slight);
+      if (!h.heart) s += faint(PALM_PATHS.heart.between);
+    }
+    if (h.life) s += strong(PALM_PATHS.life[h.life]);
+    if (h.head) s += strong(PALM_PATHS.head[h.head]);
+    if (h.heart) s += strong(PALM_PATHS.heart[h.heart]);
+    return s + '</svg>';
+  }
+
+  const PALM_QUESTIONS = [
+    { key: 'life', title: '生命線', ask: '親指の付け根をぐるりと囲む線が、生命線。どれくらい大きく回ってる？',
+      yomi: 'まずは生命線。親指の付け根を回ってる線を見てごらん。',
+      choices: [ ['wide', '大きく回る'], ['mid', 'ほどほど'], ['narrow', '親指に沿う'] ] },
+    { key: 'head', title: '頭脳線', ask: '親指と人差し指のあいだから、手のひらを横切る線が頭脳線。どっちへ向かってる？',
+      yomi: '次は頭脳線。手のひらを横に渡る線さ。',
+      choices: [ ['straight', 'まっすぐ横へ'], ['slight', '少し下がる'], ['deep', '大きく下がる'] ] },
+    { key: 'heart', title: '感情線', ask: '小指の下から始まる、いちばん上の横線が感情線。どこで終わってる？',
+      yomi: '感情線は、小指の下から伸びるいちばん上の線だよ。',
+      choices: [ ['index', '人差し指の下'], ['between', '人差し指と中指の間'], ['middle', '中指の下'] ] },
+    { key: 'mount', title: '星の丘', ask: '手のひらで、いちばんふっくらしているのはどこ？',
+      yomi: '最後は丘さ。手のひらの、いちばん盛り上がってるところを指で押してみな。',
+      choices: [ ['venus', '親指の付け根'], ['luna', '小指側の下'], ['fingers', '指の付け根の並び'] ] },
+  ];
+
+  const PALM_TEXT = {
+    opening: {
+      venus: 'あんたの手、金星丘がよく張ってるね。人の温かさで動く手さ。',
+      luna: 'あんたの手、月丘がよく張ってるね。勘で動く人の手さ。',
+      fingers: '指の付け根に、星が揃って張ってる。前に出る力を持った手だよ。',
+    },
+    life: {
+      wide: '生命線が親指の付け根を大きく回ってる。体の底に力をためておける人さ。動き出したら長く走れる。ただ、ためた力を使い切るまで休まない癖がある。止まるのは負けじゃないよ。',
+      mid: '生命線は、ほどよい弧を描いてる。無理をする日と休む日の釣り合いを、体のほうがちゃんと知ってる手だ。その感覚は大事にしな。崩れるのは、他人の速さに合わせたときさ。',
+      narrow: '生命線が親指に寄り添うように走ってる。力を外に撒くより、守りたいものの近くで使う人だね。量より密度で生きる手さ。疲れは溜めると後から一気に来るから、小分けに抜いときな。',
+    },
+    head: {
+      straight: '頭脳線はまっすぐ横に伸びてる。筋道で考えて、筋道で決める頭さ。迷ったときは紙に書き出してごらん。答えはもう、あんたの中で出てるはずだよ。',
+      slight: '頭脳線は、少しだけ下へ傾いてる。理屈と想像の両方を持ってる頭だね。どっちかに寄せようとしなくていい。両方使えるのが、あんたの強みさ。',
+      deep: '頭脳線が月丘のほうへ大きく下がってる。目に見えないものを形にできる頭さ。人に分かってもらえない考えほど、あんたの本物だったりする。',
+    },
+    heart: {
+      index: '感情線は人差し指の下まで届いてる。好きなものには理想を掲げて、まっすぐ向かう心だ。高い望みは悪くない。ただ、相手にも同じ高さを求めすぎないことさ。',
+      between: '感情線は、人差し指と中指のあいだで止まってる。情はあるけど、流されない心だね。人との距離の取り方がうまい。その加減は、あんたが思ってるより周りの助けになってるよ。',
+      middle: '感情線は中指の下で止まってる。気持ちより先に、行動で示す心さ。言葉が足りなくて誤解されることもある。たまには、思ってることをそのまま口にしてみな。',
+    },
+    mount: {
+      venus: { name: '金星丘', text: '金星は、愛と温もりの星。今のあんたを照らしてるのは、人とのつながりさ。誰かのために動いたことは、回り回ってあんたに返ってくる。' },
+      luna: { name: '月丘', text: '月は、勘と夢の星。あたしの耳にある月と同じだね。今のあんたを照らしてるのは、言葉にならない直感さ。最初に浮かんだ答えを、疑いすぎないことだよ。' },
+      fingers: { name: '木星・土星・太陽・水星の丘', text: '指の付け根には、木星・土星・太陽・水星の丘が並んでる。そこが揃って張る手は、野心と根気と表現と才覚を一通り持ってる。今のあんたを照らしてるのは、前に出る力さ。' },
+    },
+    // 頭脳線 × 感情線
+    mind: {
+      straight: {
+        index: '筋道で考えて、理想へまっすぐ。決めたら速いけど、譲らないところも出る。正しさより、相手が受け取れる形を選ぶと通りがいいよ。',
+        between: '頭も心も、ほどよく冷えてる。任されたら外さない人だね。ただ、自分の気持ちは後回しにしがちさ。',
+        middle: '考えも行動も実際的。口より手が先に動く。結果で語れる人だけど、途中の気持ちを人に話すと、もっと味方が増える。',
+      },
+      slight: {
+        index: '理屈と夢の両方で、高いところを目指す組み合わせ。描いた絵を、現実の段取りに落とせる人さ。',
+        between: '釣り合いの人だね。周りの空気を読んで、ちょうどいい落としどころを見つける。その分、自分の本音は自分で拾ってやりな。',
+        middle: '想像はするけど、最後は手を動かして確かめる人。試してから考える、の順番があんたに合ってる。',
+      },
+      deep: {
+        index: '感じたことを、そのまま理想に変える心と頭。人を巻き込む力がある。熱が冷めたときの自分も、責めないことさ。',
+        between: '細やかに感じて、静かに受け止める人。人の痛みが分かる分、抱え込みやすい。抱えたものは、たまに言葉にして外に出しな。',
+        middle: '感じたものを、言葉より作るもので見せる人。手を動かしてる時間が、あんたの心をいちばん整える。',
+      },
+    },
+    // 生命線 × 星の丘（ヨミの締め）
+    closing: {
+      wide: {
+        venus: '大きな器に、人の温もりを溜める手だ。あんたの周りに人が集まるのは偶然じゃない。因果ってのは、そういう積み重ねのことさ。',
+        luna: '力をためて、勘で放つ手。待つ時間は無駄じゃないよ。合図が来たら、迷わず動きな。',
+        fingers: '長く走れる体に、前に出る星。大きなことに手を伸ばしていい手さ。ただし、一人で全部は背負いなさんな。',
+      },
+      mid: {
+        venus: '釣り合いの取れた手に、温もりの星。無理のない優しさは長持ちする。それを続けられる人は、案外少ないんだよ。',
+        luna: '自分の速さを知ってる手に、直感の星。焦らなくていい。あんたの勘は、あんたの速さで当たる。',
+        fingers: 'ほどよい力配分に、前へ出る星。一歩ずつ積めば、気づいたときには高いところにいる手さ。',
+      },
+      narrow: {
+        venus: '大事な人の近くで力を使う手に、温もりの星。数は少なくても、深いつながりがあんたを支えてる。それで十分だよ。',
+        luna: '静かに力を使う手に、夢の星。人に見せない内側に、いいものを持ってる。たまには外に出してやりな。',
+        fingers: '守りの手に、前へ出る星。慎重さと野心の両方がある。慎重さを言い訳にしなければ、あんたは強いよ。',
+      },
+    },
+  };
+
+  let yomiPalmAnswers = {};
+  let yomiPalmLastResult = null;   // このページを開いている間だけ覚えておく（保存はしない）
+
+  function yomiPalmHit(v){ try { if (window.elHit) window.elHit('palm', v); if (window.gtag) window.gtag('event', 'palm_' + v); } catch (e) {} }
+
+  function yomiPalmStart(){
+    yomiPalmHit('open');
+    runBootOverlay(PALM_SWITCH_IN_LINES, '[ READY ]', yomiPalmIntro);
+  }
+  function yomiPalmIntro(){
+    yomiPalmAnswers = {};
+    if (window.heroTextboxShowYomi) window.heroTextboxShowYomi('星の話はまた今度。今日はあんたの手を見せておくれ。');
+    const panel = ensureYomiControlPanel();
+    panel.innerHTML =
+      '<div class="mono" style="font-size:9px;color:var(--c-yomi);letter-spacing:1px;margin-bottom:10px;">// PALM SCAN · 無料</div>' +
+      '<div style="margin-bottom:12px;">' + palmSvg({}, { w: 96, guides: true }) + '</div>' +
+      '<div style="font-size:12px;line-height:1.8;color:var(--ink);margin:0 0 10px;">手相の丘は、星の名前で呼ばれる。あんたの手にも、星が七つあるのさ。左手を見ながら、4つの問いに答えておくれ。</div>' +
+      '<div style="font-size:10px;line-height:1.6;color:var(--ink-soft);margin:0 0 12px;">※カメラも写真も使いません。答えと結果はどこにも保存されず、このページを閉じると消えます。手相は今の手を読むものなので、ご自身の手で占ってください。</div>' +
+      '<button class="reader-close-bottom mono" style="border-color:var(--c-yomi);color:var(--c-yomi);margin:0 0 10px;width:100%;" onclick="yomiPalmBegin()">手を見ながら答える</button>' +
+      '<div class="mono" style="font-size:9px;color:var(--ink-soft);text-align:center;cursor:pointer;" onclick="yomiPalmBackToRoom()">← ヨミの部屋に戻る</div>';
+  }
+  function yomiPalmBegin(){
+    yomiPalmHit('answer');
+    yomiPalmQuestion(0);
+  }
+  function yomiPalmBackToRoom(){
+    if (window.heroTextboxShowYomi) window.heroTextboxShowYomi('気が向いたら、また手を見せにおいで。');
+    showYomiFlowControls('start');
+  }
+  function yomiPalmQuestion(i){
+    const q = PALM_QUESTIONS[i];
+    if (!q) return;
+    if (window.heroTextboxShowYomi) window.heroTextboxShowYomi(q.yomi);
+    const panel = ensureYomiControlPanel();
+    const cards = q.choices.map(([id, label]) => {
+      const hi = {}; hi[q.key] = id;
+      const picked = yomiPalmAnswers[q.key] === id;
+      return '<button type="button" onclick="yomiPalmAnswer(' + i + ',\'' + id + '\')" style="display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 4px 10px;border-radius:10px;cursor:pointer;background:' + (picked ? 'rgba(124,58,237,.12)' : '#fff') + ';border:1px solid ' + (picked ? 'var(--c-yomi)' : 'var(--line)') + ';font-family:\'Noto Sans JP\',sans-serif;font-size:11px;line-height:1.4;color:var(--ink);min-height:44px;">' +
+        palmSvg(hi, { w: 72, guides: true }) +
+        '<span>' + label + '</span></button>';
+    }).join('');
+    panel.innerHTML =
+      '<div class="mono" style="font-size:9px;color:var(--c-yomi);letter-spacing:1px;margin-bottom:8px;">// Q' + (i + 1) + '/4 · ' + q.title + '</div>' +
+      '<div style="font-size:12px;line-height:1.7;color:var(--ink);margin:0 0 10px;">' + q.ask + '</div>' +
+      '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px;">' + cards + '</div>' +
+      '<div style="font-size:10px;line-height:1.6;color:var(--ink-soft);margin:0 0 10px;">はっきりしないときは、いちばん近いものを選んでください。</div>' +
+      '<div class="mono" style="font-size:9px;color:var(--ink-soft);text-align:center;cursor:pointer;" onclick="' + (i === 0 ? 'yomiPalmIntro()' : 'yomiPalmQuestion(' + (i - 1) + ')') + '">← ' + (i === 0 ? '説明に戻る' : 'ひとつ前の問いへ') + '</div>';
+  }
+  function yomiPalmAnswer(i, id){
+    const q = PALM_QUESTIONS[i];
+    if (!q || !q.choices.some((c) => c[0] === id)) return;
+    yomiPalmAnswers[q.key] = id;
+    if (i < PALM_QUESTIONS.length - 1) { yomiPalmQuestion(i + 1); return; }
+    const a = Object.assign({}, yomiPalmAnswers);
+    runBootOverlay(PALM_READ_LINES, '[ DONE ]', () => yomiPalmShowResult(a));
+  }
+  function yomiPalmBuild(a){
+    const T = PALM_TEXT;
+    const label = (key) => { const q = PALM_QUESTIONS.find((x) => x.key === key); const c = q && q.choices.find((x) => x[0] === a[key]); return c ? c[1] : ''; };
+    return {
+      answers: a,
+      opening: T.opening[a.mount],
+      lines: [
+        { title: '生命線', chip: label('life'), text: T.life[a.life] },
+        { title: '頭脳線', chip: label('head'), text: T.head[a.head] },
+        { title: '感情線', chip: label('heart'), text: T.heart[a.heart] },
+      ],
+      mount: T.mount[a.mount],
+      mind: T.mind[a.head][a.heart],
+      closing: T.closing[a.life][a.mount],
+    };
+  }
+  function yomiPalmShowResult(a){
+    if (!a || !a.life || !a.head || !a.heart || !a.mount) { yomiPalmIntro(); return; }
+    const r = yomiPalmBuild(a);
+    yomiPalmLastResult = r;
+    yomiPalmHit('result');
+    window.eternalogPlayYomiVideo('yomi_idle.mp4' + YOMI_VIDEO_VER, true, null, 1800);
+    if (window.heroTextboxShowYomi) window.heroTextboxShowYomi(r.opening);
+    const panel = ensureYomiControlPanel();
+    panel.innerHTML =
+      '<button class="reader-close-bottom mono" style="border-color:var(--c-yomi);color:var(--c-yomi);margin:0 0 8px;width:100%;" onclick="yomiPalmOpenResult()">手相の結果を開く</button>' +
+      '<button class="reader-close-bottom mono" style="border-color:var(--line);color:var(--c-yomi);margin:0 0 8px;width:100%;" onclick="yomiPalmIntro()">もう一度占う</button>' +
+      '<button class="reader-close-bottom mono" style="border-color:var(--line);color:var(--c-yomi);margin:0 0 8px;width:100%;" onclick="yomiPalmBackToRoom()">ほかの鑑定を見る</button>' +
+      '<div class="mono" style="font-size:9px;color:var(--ink-soft);text-align:center;cursor:pointer;" onclick="yomiExitToTomori(); removeYomiControlPanel();">// 燈のところへ戻る</div>';
+    yomiPalmOpenResult();
+  }
+  function yomiPalmOpenResult(){
+    const r = yomiPalmLastResult;
+    if (!r) return;
+    document.getElementById('readerBack').classList.add('show');
+    document.getElementById('reader').classList.add('show');
+    document.getElementById('readerTag').textContent = '// YOMI';
+    document.getElementById('readerSub').textContent = '手相占いの結果（無料）';
+    const bodyEl = document.getElementById('readerBody');
+    bodyEl.innerHTML = yomiPalmRender(r);
+    appendCloseButton(bodyEl, () => closeReader(true));
+    // 本格鑑定への案内は、閉じるボタンの上に置く（閉じるボタンと同じ見た目のボタンを先に入れると、閉じるボタンが付かなくなるため後から足す）
+    if (YOMI_PAID_ENABLED) {
+      const toFull = document.createElement('button');
+      toFull.className = 'reader-close-bottom mono';
+      toFull.style.cssText = 'border-color:var(--c-yomi);color:var(--c-yomi);margin:0 0 8px;width:100%;';
+      toFull.textContent = '星の配置で見る本格鑑定へ（' + YOMI_PRICE_LABEL + '）';
+      toFull.onclick = yomiPalmToFull;
+      const closeBtn = bodyEl.querySelector('.reader-close-bottom');
+      bodyEl.insertBefore(toFull, closeBtn);
+    }
+    bodyEl.scrollTop = 0;
+    const readerEl = document.getElementById('reader');
+    if (readerEl) readerEl.scrollTop = 0;
+  }
+  function yomiPalmToFull(){
+    closeReader(true);
+    if (window.heroTextboxShowYomi) window.heroTextboxShowYomi('星の配置まで見たけりゃ、本格鑑定だよ。生まれた日の空を読んでやる。');
+    showYomiFlowControls('start');
+  }
+  function yomiPalmRender(r){
+    const esc = escapeHtml;
+    const a = r.answers;
+    const lines = r.lines.map((l, i) =>
+      '<details class="yr-card yr-theme"' + (i === 0 ? ' open' : '') + '>' +
+        '<summary><span class="yr-theme-name"><b>' + esc(l.title) + '</b><span class="yr-chip">' + esc(l.chip) + '</span></span>' +
+        '<span class="yr-chev">' + yrIcon('chevron', 18) + '</span></summary>' +
+        '<div class="yr-theme-body"><p>' + esc(l.text) + '</p></div>' +
+      '</details>').join('');
+    return '<div class="yr">' +
+      '<section class="yr-hero">' +
+        '<div class="yr-badge"><div class="yr-badge-in"><span class="yr-badge-ic">' + yrIcon('orb', 18) +
+          '<img src="char-yomi.png" alt="観月ヨミ" onerror="this.style.display=\'none\'"></span>' +
+          '<span><span class="yr-mono yr-badge-role">PALM READER</span><span class="yr-badge-name">観月ヨミ</span></span></div></div>' +
+        '<h1 class="yr-title">あんたの手の星図</h1>' +
+        '<p class="yr-sub">左手の三つの線と、いちばん張っている星の丘</p>' +
+      '</section>' +
+      '<section class="yr-card yr-hud" style="padding:14px 12px;">' +
+        palmSvg({ life: a.life, head: a.head, heart: a.heart, mount: a.mount }, { w: 150 }) +
+        '<p style="text-align:center;font-family:\'Noto Sans JP\',sans-serif;font-size:11px;color:var(--yr-dim);margin-top:6px;">あなたの答えから描いた手の図です（写真ではありません）</p>' +
+      '</section>' +
+      '<section class="yr-card yr-glow">' +
+        '<div class="yr-sec-head"><span class="yr-mono yr-dim">YOMI\'S WORD</span><span class="yr-tag">PALM</span></div>' +
+        '<p class="yr-overview">' + esc(r.opening) + '</p>' +
+      '</section>' +
+      '<section class="yr-themes">' + lines + '</section>' +
+      '<section class="yr-card" style="padding:16px 18px;">' +
+        '<div class="yr-sec-head"><span class="yr-mono yr-dim">STAR MOUNT</span><span class="yr-chip">' + esc(r.mount.name) + '</span></div>' +
+        '<p style="font-size:14px;line-height:1.95;color:var(--yr-ink2);">' + esc(r.mount.text) + '</p>' +
+      '</section>' +
+      '<section class="yr-card" style="padding:16px 18px;">' +
+        '<div class="yr-sec-head"><span class="yr-mono yr-dim">頭脳線 × 感情線</span></div>' +
+        '<p style="font-size:14px;line-height:1.95;color:var(--yr-ink2);">' + esc(r.mind) + '</p>' +
+      '</section>' +
+      '<section class="yr-card yr-glow">' +
+        '<div class="yr-sec-head"><span class="yr-mono yr-dim">CLOSING</span></div>' +
+        '<p class="yr-overview">' + esc(r.closing) + '</p>' +
+      '</section>' +
+      '<section style="font-family:\'Noto Sans JP\',sans-serif;font-size:11px;line-height:1.7;color:var(--yr-dim);">' +
+        '<p>※この結果はどこにも保存されません。残しておきたい方は、スクリーンショットで保存してください。</p>' +
+        '<p style="margin-top:6px;">※占いは楽しみの一つとしてお受け取りください。</p>' +
+      '</section>' +
+    '</div>';
   }
 
   // 決済連携：ボタンを押すとStripe Checkoutのセッションを作成し、そちらへ遷移する。
