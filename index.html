@@ -1017,7 +1017,6 @@
   .yr .yr-note{ font-size:10.5px; line-height:1.7; color:var(--yr-dim); text-align:center; }
   .yr .yr-foot{ font-family:'Noto Sans JP', sans-serif; font-size:10.5px; line-height:1.7; color:var(--yr-dim); text-align:center; padding:0 6px; }
   .yr .yr-copyright{ justify-content:center; width:100%; color:var(--yr-indigo); font-weight:700; margin-top:-12px; }
-  a.ditem{ color:inherit; text-decoration:none; }
 
   /* ===== シャトの開発日誌：白サイバー風の方眼メモ ===== */
   .shat-page{
@@ -1848,6 +1847,9 @@
       if (locked) return;
       locked = true;
       savedScrollY = window.scrollY || window.pageYOffset || 0;
+      // PCでスクロールバーが消えるぶん、ページが横にずれないよう右に同じ幅の余白を足す
+      const sbw = window.innerWidth - document.documentElement.clientWidth;
+      document.body.style.paddingRight = sbw > 0 ? `${sbw}px` : '';
       document.body.style.top = `-${savedScrollY}px`;
       document.body.classList.add('hud-locked');
     }
@@ -1856,6 +1858,7 @@
       locked = false;
       document.body.classList.remove('hud-locked');
       document.body.style.top = '';
+      document.body.style.paddingRight = '';
       const html = document.documentElement;
       const prev = html.style.scrollBehavior;
       html.style.scrollBehavior = 'auto';
