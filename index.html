@@ -1847,9 +1847,6 @@
       if (locked) return;
       locked = true;
       savedScrollY = window.scrollY || window.pageYOffset || 0;
-      // PCでスクロールバーが消えるぶん、ページが横にずれないよう右に同じ幅の余白を足す
-      const sbw = window.innerWidth - document.documentElement.clientWidth;
-      document.body.style.paddingRight = sbw > 0 ? `${sbw}px` : '';
       document.body.style.top = `-${savedScrollY}px`;
       document.body.classList.add('hud-locked');
     }
@@ -1858,7 +1855,6 @@
       locked = false;
       document.body.classList.remove('hud-locked');
       document.body.style.top = '';
-      document.body.style.paddingRight = '';
       const html = document.documentElement;
       const prev = html.style.scrollBehavior;
       html.style.scrollBehavior = 'auto';
@@ -2018,7 +2014,13 @@
   };
 
   function openDrawer(){ if (window.eternalogHud) window.eternalogHud.open(); }
-  function scrollToTop(){ window.scrollTo({ top: 0, behavior: 'smooth' }); }
+  // ページの縦スクロールは window ではなく .device の中で起きているため、両方を一番上に戻す
+  // （以前は window だけを動かしていて、TOPを押しても上に戻らなかった）
+  function scrollToTop(){
+    const dev = document.querySelector('.device');
+    if (dev && dev.scrollTop > 0) dev.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
   function openTranslatedSite(){
     const url = 'https://translate.google.com/translate?sl=ja&tl=en&u=' + encodeURIComponent(window.location.href);
     window.open(url, '_blank');
