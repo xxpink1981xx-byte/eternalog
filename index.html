@@ -1142,10 +1142,11 @@
     transition:background-color .18s, color .18s;
   }
   .hud-close-btn:active{ background:var(--hud-ink); color:var(--hud-white); }
-  .hud-close-btn:focus-visible, .hud-nav-link:focus-visible{ outline:2px solid var(--hud-ink); outline-offset:2px; }
+  /* 斜めに切った形だと外側の枠が切れて見えないため、キーボードで選んだときは内側に濃紺の線を出す */
+  .hud-close-btn:focus-visible, .hud-nav-link:focus-visible{ outline:none; background:#fff; box-shadow:inset 0 0 0 2px var(--hud-ink); }
 
   /* 項目が多いので、中央の欄だけスクロールできるようにしている */
-  .hud-nav{ flex:1; min-height:0; overflow-y:auto; -webkit-overflow-scrolling:touch; overscroll-behavior:contain; margin:6px -4px; padding:4px 8px 8px 4px; }
+  .hud-nav{ flex:1; min-height:0; overflow-y:auto; -webkit-overflow-scrolling:touch; overscroll-behavior:contain; scrollbar-width:thin; scrollbar-color:rgba(3,43,68,.35) transparent; margin:6px -4px; padding:4px 8px 8px 4px; }
   .hud-nav-list{ list-style:none; display:flex; flex-direction:column; gap:7px; }
   .hud-nav-section{ font-family:'Orbitron',sans-serif; font-size:9px; font-weight:800; letter-spacing:.16em; color:rgba(3,43,68,.7); margin:8px 0 0 2px; }
   .hud-nav-section:first-child{ margin-top:0; }
