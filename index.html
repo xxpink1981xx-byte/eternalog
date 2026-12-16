@@ -1897,9 +1897,32 @@
       rafId = requestAnimationFrame(tick);
     }
 
+    // 英語版（Google翻訳経由）では、画面の上に翻訳のバーがかぶさる。
+    // そのままだとメニュー上部の CLOSE がバーの下に隠れるため、かぶさっている高さだけメニューを下げる。
+    function topCoverHeight(){
+      const el = document.elementFromPoint(Math.round(window.innerWidth / 2), 1);
+      if (!el || overlay.contains(el)) return 0;
+      const root = pageRoot();
+      if (root && root.contains(el)) return 0;
+      let n = el;
+      for (let i = 0; n && n !== document.body && n !== document.documentElement && i < 20; i++, n = n.parentElement) {
+        const pos = getComputedStyle(n).position;
+        if (n.tagName === 'IFRAME' || pos === 'fixed' || pos === 'sticky') {
+          const b = n.getBoundingClientRect().bottom;
+          return (b > 0 && b < window.innerHeight / 3) ? Math.round(b) : 0;
+        }
+      }
+      return 0;
+    }
+    function placeOverlay(){
+      const t = topCoverHeight();
+      overlay.style.top = t > 0 ? `${t}px` : '';
+    }
+
     function open(){
       if (isOpen) return;
       isOpen = true;
+      placeOverlay();
       lockScroll();
       overlay.classList.add('is-active');
       setPageInert(true);
@@ -1937,7 +1960,7 @@
       if (e.shiftKey && (document.activeElement === first || !overlay.contains(document.activeElement))) { e.preventDefault(); last.focus(); }
       else if (!e.shiftKey && (document.activeElement === last || !overlay.contains(document.activeElement))) { e.preventDefault(); first.focus(); }
     });
-    window.addEventListener('resize', () => { if (overlay.classList.contains('is-active')) { buildGeometry(); applyState(progress); } });
+    window.addEventListener('resize', () => { if (overlay.classList.contains('is-active')) { placeOverlay(); buildGeometry(); applyState(progress); } });
 
     window.eternalogHud = { open, close, isOpen: () => isOpen };
   })();
