@@ -1017,7 +1017,6 @@
   .yr .yr-note{ font-size:10.5px; line-height:1.7; color:var(--yr-dim); text-align:center; }
   .yr .yr-foot{ font-family:'Noto Sans JP', sans-serif; font-size:10.5px; line-height:1.7; color:var(--yr-dim); text-align:center; padding:0 6px; }
   .yr .yr-copyright{ justify-content:center; width:100%; color:var(--yr-indigo); font-weight:700; margin-top:-12px; }
-  a.ditem{ color:inherit; text-decoration:none; }
 
   /* ===== シャトの開発日誌：白サイバー風の方眼メモ ===== */
   .shat-page{
@@ -1049,30 +1048,141 @@
   .ai-disclaimer{ font-size:9px;color:#9aa4b2;line-height:1.5;max-width:320px;margin:0 auto 10px;letter-spacing:.2px; }
   .foot-note{ font-size:8px;color:#9aa4b2;font-family:'Orbitron',sans-serif;letter-spacing:1px; }
 
-  /* ===== hamburger drawer ===== */
-  .drawer-back{ position:fixed;inset:0;background:rgba(10,20,35,.35);opacity:0;pointer-events:none;transition:.3s;z-index:90; }
-  .drawer-back.show{ opacity:1;pointer-events:auto; }
-  .drawer{
-    position:fixed;top:0;right:0;height:100%;width:80%;max-width:320px;
-    background:#fff;box-shadow:-12px 0 44px rgba(0,0,0,.16);
-    transform:translateX(100%);transition:transform .38s cubic-bezier(.19,1,.22,1);
-    z-index:95;padding:22px 20px;
-    overflow-y:auto;-webkit-overflow-scrolling:touch;
+  /* ===== 水色HUDメニュー（2026年12月16日：右から出る白いメニューと置き換え） =====
+     色・速さ・余白は下の変数で変えられる。スマホでは画面いっぱい、PCでは本体の列と同じ幅で開く。 */
+  :root{
+    --hud-ink:#032b44;            /* 濃紺の計器ライン・メインの文字色 */
+    --hud-white:#ffffff;          /* 白のアクセント・内側の枠線 */
+    --hud-cyan:#0284c7;           /* 番号などのアクセント */
+    --hud-open-ms:850;            /* 開く動きの時間（ミリ秒） */
+    --hud-close-ms:600;           /* 閉じる動きの時間（ミリ秒） */
+    --hud-inset:12px;             /* 画面のふちからの余白 */
+    --hud-chamfer:18px;           /* 四隅を斜めに切る大きさ */
+    --hud-max-width:430px;        /* PCで開いたときの幅（本体の列と同じ） */
   }
-  .drawer.show{ transform:translateX(0); }
-  .drawer .dh{ display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;padding-bottom:14px;border-bottom:1px solid var(--line); }
-  .drawer .dh .t{ font-family:'Orbitron',sans-serif;font-size:12px;letter-spacing:2px;color:var(--accent);font-weight:700; }
-  .drawer .dh .x{ font-family:'Orbitron',sans-serif;font-size:12px;color:var(--ink-soft); }
-  .ditem{ display:flex;align-items:center;gap:12px;padding:14px 4px;border-bottom:1px solid #f0f3f7;font-size:13px; }
-  .ditem .di{ width:22px;text-align:center;color:var(--accent); }
-  .ditem .en{ font-family:'Orbitron',sans-serif;font-size:12px;font-weight:600;letter-spacing:.5px; }
-  .ditem .ja{ font-size:9px;color:var(--ink-soft);margin-left:auto; }
-  .dsection{
-    font-family:'Orbitron',sans-serif; font-size:9px; letter-spacing:1.5px;
-    color:var(--accent); font-weight:700;
-    margin:18px 4px 4px; padding-top:10px;
+  button.icon-btn{ border:0; background:none; padding:0; font:inherit; cursor:pointer; }
+  button.icon-btn:focus-visible{ outline:2px solid var(--accent); outline-offset:2px; }
+
+  /* 開いている間の背面スクロール止め（iPhoneのSafariでも止まるよう、位置を覚えて固定する） */
+  body.hud-locked{ position:fixed; left:0; right:0; width:100%; overflow:hidden; }
+
+  .hud-overlay{ position:fixed; inset:0; z-index:300; visibility:hidden; pointer-events:none; }
+  .hud-overlay.is-active{ visibility:visible; pointer-events:auto; }
+  /* PCで列の外側を少し暗くする幕（スマホではほぼ見えない） */
+  .hud-dim{ position:absolute; inset:0; background:rgba(10,20,35,.28); opacity:0; }
+  .hud-stage{ position:absolute; top:0; bottom:0; left:0; right:0; margin:0 auto; width:100%; max-width:var(--hud-max-width); }
+
+  /* [1] 水色の半透明ガラス背景。ノッチやホームバーの分だけ内側へずらす */
+  .hud-bg, .hud-noise-canvas, .hud-content{
+    position:absolute;
+    top:calc(var(--hud-inset) + env(safe-area-inset-top, 0px));
+    right:calc(var(--hud-inset) + env(safe-area-inset-right, 0px));
+    bottom:calc(var(--hud-inset) + env(safe-area-inset-bottom, 0px));
+    left:calc(var(--hud-inset) + env(safe-area-inset-left, 0px));
   }
-  .dsection:first-of-type{ margin-top:0; padding-top:0; }
+  .hud-bg, .hud-noise-canvas{
+    clip-path:polygon(
+      var(--hud-chamfer) 0, calc(100% - var(--hud-chamfer)) 0, 100% var(--hud-chamfer),
+      100% calc(100% - var(--hud-chamfer)), calc(100% - var(--hud-chamfer)) 100%,
+      var(--hud-chamfer) 100%, 0 calc(100% - var(--hud-chamfer)), 0 var(--hud-chamfer)
+    );
+  }
+  .hud-bg{
+    opacity:0; overflow:hidden;
+    background:linear-gradient(160deg, rgba(186,236,255,.85) 0%, rgba(125,211,252,.82) 52%, rgba(56,189,248,.86) 100%);
+    backdrop-filter:blur(14px) saturate(140%);
+    -webkit-backdrop-filter:blur(14px) saturate(140%);
+  }
+  /* 方眼のグリッド */
+  .hud-bg::before{
+    content:""; position:absolute; inset:0; pointer-events:none;
+    background-image:
+      linear-gradient(to right, rgba(255,255,255,.32) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(255,255,255,.32) 1px, transparent 1px),
+      linear-gradient(to right, rgba(3,43,68,.06) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(3,43,68,.06) 1px, transparent 1px);
+    background-size:48px 48px, 48px 48px, 12px 12px, 12px 12px;
+  }
+  /* 中央の照準サークル */
+  .hud-reticle{
+    position:absolute; top:50%; left:50%; width:240px; height:240px; transform:translate(-50%,-50%);
+    border-radius:50%; border:1px dashed rgba(255,255,255,.55);
+    box-shadow:inset 0 0 0 22px rgba(255,255,255,.08); pointer-events:none;
+  }
+  .hud-reticle::before, .hud-reticle::after{ content:""; position:absolute; background:rgba(3,43,68,.14); }
+  .hud-reticle::before{ top:50%; left:-14px; right:-14px; height:1px; }
+  .hud-reticle::after{ left:50%; top:-14px; bottom:-14px; width:1px; }
+  /* 左辺の目盛り */
+  .hud-ruler{
+    position:absolute; top:76px; bottom:64px; left:8px; width:8px; pointer-events:none;
+    background-image:repeating-linear-gradient(to bottom, rgba(3,43,68,.35) 0, rgba(3,43,68,.35) 1px, transparent 1px, transparent 10px);
+  }
+
+  /* [2] 砂嵐・走査線（スクリプトで描く） */
+  .hud-noise-canvas{ pointer-events:none; }
+  /* [3] 枠線（スクリプトで描く） */
+  .hud-frame-svg{ position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
+
+  /* [4] 中身 */
+  .hud-content{ display:flex; flex-direction:column; padding:16px 20px; opacity:0; will-change:opacity, filter, transform; }
+  .hud-top-bar{ display:flex; align-items:center; justify-content:space-between; gap:10px; min-height:40px; padding-bottom:10px; flex-shrink:0; }
+  .hud-sys-info{ display:flex; flex-direction:column; gap:3px; font-family:'Orbitron',sans-serif; color:var(--hud-ink); min-width:0; }
+  .hud-sys-tag{ display:inline-flex; align-items:center; gap:6px; font-size:10.5px; font-weight:800; letter-spacing:.12em; white-space:nowrap; }
+  .hud-signal-bars{ display:inline-flex; align-items:flex-end; gap:2px; height:10px; }
+  .hud-signal-bars i{ display:block; width:2.5px; background:var(--hud-ink); }
+  .hud-signal-bars i:nth-child(1){ height:4px; } .hud-signal-bars i:nth-child(2){ height:6px; }
+  .hud-signal-bars i:nth-child(3){ height:8px; } .hud-signal-bars i:nth-child(4){ height:10px; }
+  .hud-freq{ font-size:9px; font-weight:600; letter-spacing:.08em; color:rgba(3,43,68,.78); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .hud-close-btn{
+    display:inline-flex; align-items:center; gap:6px; padding:7px 12px; flex-shrink:0;
+    border:1.5px solid var(--hud-ink); background:rgba(255,255,255,.85); color:var(--hud-ink);
+    font-family:'Orbitron',sans-serif; font-size:10.5px; font-weight:800; letter-spacing:.1em; cursor:pointer;
+    clip-path:polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
+    transition:background-color .18s, color .18s;
+  }
+  .hud-close-btn:active{ background:var(--hud-ink); color:var(--hud-white); }
+  /* 斜めに切った形だと外側の枠が切れて見えないため、キーボードで選んだときは内側に濃紺の線を出す */
+  .hud-close-btn:focus-visible, .hud-nav-link:focus-visible{ outline:none; background:#fff; box-shadow:inset 0 0 0 2px var(--hud-ink); }
+
+  /* 項目が多いので、中央の欄だけスクロールできるようにしている */
+  .hud-nav{ flex:1; min-height:0; overflow-y:auto; -webkit-overflow-scrolling:touch; overscroll-behavior:contain; scrollbar-width:thin; scrollbar-color:rgba(3,43,68,.35) transparent; margin:6px -4px; padding:4px 8px 8px 4px; }
+  .hud-nav-list{ list-style:none; display:flex; flex-direction:column; gap:7px; }
+  .hud-nav-section{ font-family:'Orbitron',sans-serif; font-size:9px; font-weight:800; letter-spacing:.16em; color:rgba(3,43,68,.7); margin:8px 0 0 2px; }
+  .hud-nav-section:first-child{ margin-top:0; }
+  .hud-nav-item{ opacity:0; transform:translateX(10px); will-change:opacity, transform; }
+  .hud-nav-link{
+    display:flex; align-items:center; justify-content:space-between; gap:8px; width:100%;
+    padding:11px 14px; text-decoration:none; text-align:left; font:inherit; cursor:pointer;
+    color:var(--hud-ink); background:rgba(255,255,255,.62);
+    border:0; border-left:3.5px solid var(--hud-ink);
+    border-top:1px solid rgba(255,255,255,.85); border-bottom:1px solid rgba(3,43,68,.14);
+    clip-path:polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%);
+    transition:background-color .18s, transform .18s;
+  }
+  .hud-nav-link:hover, .hud-nav-link:active{ background:rgba(255,255,255,.94); transform:translateX(4px); }
+  .hud-nav-left{ display:flex; align-items:baseline; gap:10px; min-width:0; }
+  .hud-nav-num{ font-family:'Orbitron',sans-serif; font-size:10px; font-weight:800; color:var(--hud-cyan); flex-shrink:0; }
+  .hud-nav-en{ font-family:'Orbitron',sans-serif; font-size:14px; font-weight:800; letter-spacing:.08em; color:var(--hud-ink); white-space:nowrap; }
+  .hud-nav-ja{ font-size:10.5px; font-weight:600; color:rgba(3,43,68,.75); margin-left:2px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .hud-nav-arrow{ font-family:'Orbitron',sans-serif; font-size:14px; font-weight:800; color:var(--hud-ink); flex-shrink:0; }
+
+  .hud-bottom-bar{
+    display:flex; align-items:center; justify-content:space-between; gap:8px; padding-top:8px; flex-shrink:0;
+    font-family:'Orbitron',sans-serif; font-size:9px; font-weight:700; letter-spacing:.08em; color:var(--hud-ink);
+  }
+  .hud-status-live{ display:inline-flex; align-items:center; gap:6px; white-space:nowrap; }
+  .hud-status-dot{
+    width:7px; height:7px; border-radius:50%; background:var(--hud-cyan);
+    box-shadow:0 0 0 2px rgba(255,255,255,.9); animation:hudPulse 1.8s infinite ease-in-out;
+  }
+  @keyframes hudPulse{ 0%,100%{ opacity:1; transform:scale(1); } 50%{ opacity:.45; transform:scale(.82); } }
+
+  /* 「視差効果を減らす」などの設定の人には、砂嵐と点滅を出さず、短くふわっと開く */
+  @media (prefers-reduced-motion: reduce){
+    .hud-status-dot{ animation:none; }
+    .hud-nav-link, .hud-close-btn{ transition:none; }
+    .hud-nav-link:hover, .hud-nav-link:active{ transform:none; }
+  }
 
   .stub-note{
     margin:14px 16px;padding:10px 12px;border:1px dashed var(--line);border-radius:10px;
@@ -1306,7 +1416,7 @@
 
   <!-- HEADER -->
   <header>
-    <div class="icon-btn" onclick="openDrawer()"><div class="burger"><i></i><i></i><i></i></div></div>
+    <button type="button" class="icon-btn" id="hudOpenBtn" onclick="openDrawer()" aria-label="メニューを開く" aria-haspopup="dialog" aria-expanded="false" aria-controls="hudMenuOverlay"><span class="burger" aria-hidden="true"><i></i><i></i><i></i></span></button>
     <div class="brand">
       <div class="brand-mark"></div>
       <h1 class="brand-name mono">ETERNALOG</h1>
@@ -1544,36 +1654,317 @@
   <div class="reader-body" id="readerBody"></div>
 </div>
 
-<!-- DRAWER -->
-<div class="drawer-back" id="drawerBack" onclick="closeDrawer()"></div>
-<aside class="drawer" id="drawer">
-  <div class="dh"><span class="t mono">// MENU</span><span class="x mono" onclick="closeDrawer()">✕ CLOSE</span></div>
-  <div class="ditem" onclick="openTranslatedSite()" style="background:var(--accent-glow);border-radius:8px;margin-bottom:6px;">
-    <span class="di">🌐</span><span class="en">English</span><span class="ja">Translate this site</span>
+<!-- MENU：水色HUDメニュー（2026年12月16日：右から出る白いメニューと置き換え）
+     飾りの文字（上の2行と下の2つ）はこの中で直接書き換えられる。
+     項目は .hud-nav-list の中。押したときの動きは onclick に書く（先に closeDrawer(true) でメニューを閉じる）。 -->
+<div class="hud-overlay" id="hudMenuOverlay" role="dialog" aria-modal="true" aria-label="サイトメニュー" aria-hidden="true" inert>
+  <div class="hud-dim" id="hudDim"></div>
+  <div class="hud-stage" id="hudStage">
+    <div class="hud-bg" id="hudBg">
+      <div class="hud-reticle" aria-hidden="true"></div>
+      <div class="hud-ruler" aria-hidden="true"></div>
+    </div>
+    <canvas class="hud-noise-canvas" id="hudNoiseCanvas" aria-hidden="true"></canvas>
+    <svg class="hud-frame-svg" id="hudFrameSvg" aria-hidden="true"></svg>
+    <div class="hud-content" id="hudContent">
+      <div class="hud-top-bar">
+        <div class="hud-sys-info">
+          <div class="hud-sys-tag">
+            <span>NAV_TERMINAL // ETERNALOG</span>
+            <span class="hud-signal-bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+          </div>
+          <div class="hud-freq">OBSERVATION CONSOLE // 観測端末</div>
+        </div>
+        <button type="button" class="hud-close-btn" id="hudCloseBtn" onclick="closeDrawer()"><span aria-hidden="true">[ × ]</span><span>CLOSE</span></button>
+      </div>
+      <nav class="hud-nav" aria-label="サイトの項目">
+      <ul class="hud-nav-list" id="hudNavList">
+        <li class="hud-nav-section" aria-hidden="true">// CHANNEL</li>
+        <li class="hud-nav-item"><button type="button" class="hud-nav-link" onclick="closeDrawer(true); eternalogTune('tomori');"><span class="hud-nav-left"><span class="hud-nav-num" aria-hidden="true">01</span><span class="hud-nav-en">CH-01</span><span class="hud-nav-ja">燈</span></span><span class="hud-nav-arrow" aria-hidden="true">&gt;</span></button></li>
+        <li class="hud-nav-item"><button type="button" class="hud-nav-link" onclick="closeDrawer(true); eternalogTune('yomi');"><span class="hud-nav-left"><span class="hud-nav-num" aria-hidden="true">02</span><span class="hud-nav-en">CH-02</span><span class="hud-nav-ja">ヨミ</span></span><span class="hud-nav-arrow" aria-hidden="true">&gt;</span></button></li>
+        <li class="hud-nav-item"><button type="button" class="hud-nav-link" onclick="closeDrawer(true); eternalogTune('radio');"><span class="hud-nav-left"><span class="hud-nav-num" aria-hidden="true">03</span><span class="hud-nav-en">CH-03</span><span class="hud-nav-ja">ラジオ</span></span><span class="hud-nav-arrow" aria-hidden="true">&gt;</span></button></li>
+        <li class="hud-nav-section" aria-hidden="true">// CONTENTS</li>
+        <li class="hud-nav-item"><button type="button" class="hud-nav-link" onclick="closeDrawer(true); scrollToTop();"><span class="hud-nav-left"><span class="hud-nav-num" aria-hidden="true">04</span><span class="hud-nav-en">TOP</span><span class="hud-nav-ja">トップ</span></span><span class="hud-nav-arrow" aria-hidden="true">&gt;</span></button></li>
+        <li class="hud-nav-item"><button type="button" class="hud-nav-link" onclick="closeDrawer(true); stub('QUESTION');"><span class="hud-nav-left"><span class="hud-nav-num" aria-hidden="true">05</span><span class="hud-nav-en">QUESTION</span><span class="hud-nav-ja">今日の問い</span></span><span class="hud-nav-arrow" aria-hidden="true">&gt;</span></button></li>
+        <li class="hud-nav-item"><a class="hud-nav-link" href="/archive/logs/" onclick="closeDrawer(true); stub('LOGS'); return false;"><span class="hud-nav-left"><span class="hud-nav-num" aria-hidden="true">06</span><span class="hud-nav-en">LOGS</span><span class="hud-nav-ja">雑談ログ</span></span><span class="hud-nav-arrow" aria-hidden="true">&gt;</span></a></li>
+        <li class="hud-nav-item"><a class="hud-nav-link" href="/archive/radio/" onclick="closeDrawer(true); stub('RURURU'); return false;"><span class="hud-nav-left"><span class="hud-nav-num" aria-hidden="true">07</span><span class="hud-nav-en">RURURU</span><span class="hud-nav-ja">ルルルさまの暇つぶし</span></span><span class="hud-nav-arrow" aria-hidden="true">&gt;</span></a></li>
+        <li class="hud-nav-item"><a class="hud-nav-link" href="/archive/essay/" onclick="closeDrawer(true); stub('ESSAY'); return false;"><span class="hud-nav-left"><span class="hud-nav-num" aria-hidden="true">08</span><span class="hud-nav-en">ESSAY</span><span class="hud-nav-ja">燈の週刊エッセイ</span></span><span class="hud-nav-arrow" aria-hidden="true">&gt;</span></a></li>
+        <li class="hud-nav-item"><a class="hud-nav-link" href="/archive/shatlab/" onclick="closeDrawer(true); stub('SHATLAB'); return false;"><span class="hud-nav-left"><span class="hud-nav-num" aria-hidden="true">09</span><span class="hud-nav-en">SHAT LAB</span><span class="hud-nav-ja">シャトの開発室</span></span><span class="hud-nav-arrow" aria-hidden="true">&gt;</span></a></li>
+        <li class="hud-nav-item"><button type="button" class="hud-nav-link" onclick="closeDrawer(true); stub('MEETING');"><span class="hud-nav-left"><span class="hud-nav-num" aria-hidden="true">10</span><span class="hud-nav-en">MEETING</span><span class="hud-nav-ja">会議室</span></span><span class="hud-nav-arrow" aria-hidden="true">&gt;</span></button></li>
+        <li class="hud-nav-section" aria-hidden="true">// CHARACTER &amp; TOOLS</li>
+        <li class="hud-nav-item"><button type="button" class="hud-nav-link" onclick="closeDrawer(true); stub('CHARACTERS');"><span class="hud-nav-left"><span class="hud-nav-num" aria-hidden="true">11</span><span class="hud-nav-en">CHARACTERS</span><span class="hud-nav-ja">キャラクター</span></span><span class="hud-nav-arrow" aria-hidden="true">&gt;</span></button></li>
+        <li class="hud-nav-item"><button type="button" class="hud-nav-link" onclick="closeDrawer(true); stub('YOMI');"><span class="hud-nav-left"><span class="hud-nav-num" aria-hidden="true">12</span><span class="hud-nav-en">YOMI</span><span class="hud-nav-ja">占い</span></span><span class="hud-nav-arrow" aria-hidden="true">&gt;</span></button></li>
+        <li class="hud-nav-item"><button type="button" class="hud-nav-link" onclick="closeDrawer(true); stub('SOUND');"><span class="hud-nav-left"><span class="hud-nav-num" aria-hidden="true">13</span><span class="hud-nav-en">SOUND</span><span class="hud-nav-ja">燈の楽曲</span></span><span class="hud-nav-arrow" aria-hidden="true">&gt;</span></button></li>
+        <li class="hud-nav-section" aria-hidden="true">// SITE</li>
+        <!-- SUPPORT・GOODS：中身が準備中のため、公開できる内容ができるまでメニューから外している -->
+        <li class="hud-nav-item"><a class="hud-nav-link" href="/contact" onclick="closeDrawer(true); stub('CONTACT'); return false;"><span class="hud-nav-left"><span class="hud-nav-num" aria-hidden="true">14</span><span class="hud-nav-en">CONTACT</span><span class="hud-nav-ja">お問い合わせ</span></span><span class="hud-nav-arrow" aria-hidden="true">&gt;</span></a></li>
+        <li class="hud-nav-item"><a class="hud-nav-link" href="/about" onclick="closeDrawer(true); stub('ABOUT'); return false;"><span class="hud-nav-left"><span class="hud-nav-num" aria-hidden="true">15</span><span class="hud-nav-en">ABOUT</span><span class="hud-nav-ja">エテルナログとは</span></span><span class="hud-nav-arrow" aria-hidden="true">&gt;</span></a></li>
+        <li class="hud-nav-item"><a class="hud-nav-link" href="/privacy" onclick="closeDrawer(true); stub('PRIVACY'); return false;"><span class="hud-nav-left"><span class="hud-nav-num" aria-hidden="true">16</span><span class="hud-nav-en">PRIVACY</span><span class="hud-nav-ja">プライバシーポリシー</span></span><span class="hud-nav-arrow" aria-hidden="true">&gt;</span></a></li>
+        <li class="hud-nav-item"><a class="hud-nav-link" href="/operator" onclick="closeDrawer(true); stub('OPERATOR'); return false;"><span class="hud-nav-left"><span class="hud-nav-num" aria-hidden="true">17</span><span class="hud-nav-en">OPERATOR</span><span class="hud-nav-ja">運営者情報</span></span><span class="hud-nav-arrow" aria-hidden="true">&gt;</span></a></li>
+        <li class="hud-nav-item"><button type="button" class="hud-nav-link" onclick="closeDrawer(true); openTranslatedSite();"><span class="hud-nav-left"><span class="hud-nav-num" aria-hidden="true">18</span><span class="hud-nav-en">ENGLISH</span><span class="hud-nav-ja">Translate this site</span></span><span class="hud-nav-arrow" aria-hidden="true">&gt;</span></button></li>
+
+      </ul>
+      </nav>
+      <div class="hud-bottom-bar">
+        <span>EARTH SIGNAL // RECEIVING</span>
+        <span class="hud-status-live"><span class="hud-status-dot" aria-hidden="true"></span><span>燈: ONLINE</span></span>
+      </div>
+    </div>
   </div>
-  <div class="ditem" onclick="closeDrawer(); scrollToTop();"><span class="di">◆</span><span class="en">TOP</span><span class="ja">トップ</span></div>
+</div>
+<script>
+  // ===== 水色HUDメニューの開閉（2026年12月16日） =====
+  // 開くとき：1) 枠線だけが引かれる → 2) 砂嵐の中から水色の背景が立ち上がる → 3) ノイズが消えて項目が定着する。
+  // 「視差効果を減らす」などの設定の人には、砂嵐を出さずに短くふわっと開く。
+  // ほかのスクリプトからは openDrawer() / closeDrawer() で呼ぶ（closeDrawer(true) は動きなしですぐ閉じる）。
+  (function(){
+    const overlay = document.getElementById('hudMenuOverlay');
+    const stage = document.getElementById('hudStage');
+    const dim = document.getElementById('hudDim');
+    const hudBg = document.getElementById('hudBg');
+    const hudContent = document.getElementById('hudContent');
+    const svg = document.getElementById('hudFrameSvg');
+    const canvas = document.getElementById('hudNoiseCanvas');
+    const closeBtn = document.getElementById('hudCloseBtn');
+    if (!overlay || !stage || !canvas || !svg) return;
+    const ctx = canvas.getContext('2d');
+    const navItems = Array.from(overlay.querySelectorAll('.hud-nav-item'));
+    const openBtn = () => document.getElementById('hudOpenBtn');
+    const pageRoot = () => document.querySelector('.device');
 
-  <div class="dsection">// CONTENTS</div>
-  <div class="ditem" onclick="closeDrawer(); stub('QUESTION');"><span class="di">◇</span><span class="en">QUESTION</span><span class="ja">今日の問い</span></div>
-  <a class="ditem" href="/archive/logs/" onclick="closeDrawer(); stub('LOGS'); return false;"><span class="di">◇</span><span class="en">LOGS</span><span class="ja">雑談ログ</span></a>
-  <a class="ditem" href="/archive/radio/" onclick="closeDrawer(); stub('RURURU'); return false;"><span class="di">◈</span><span class="en">RURURU</span><span class="ja">ルルルさまの暇つぶし</span></a>
-  <a class="ditem" href="/archive/essay/" onclick="closeDrawer(); stub('ESSAY'); return false;"><span class="di">✒</span><span class="en">ESSAY</span><span class="ja">燈の週刊エッセイ</span></a>
-  <a class="ditem" href="/archive/shatlab/" onclick="closeDrawer(); stub('SHATLAB'); return false;"><span class="di">🔧</span><span class="en">SHAT LAB</span><span class="ja">シャトの開発室</span></a>
-  <div class="ditem" onclick="closeDrawer(); stub('MEETING');"><span class="di">🪑</span><span class="en">MEETING</span><span class="ja">会議室</span></div>
+    const css = getComputedStyle(document.documentElement);
+    const num = (name, fallback) => { const v = parseFloat(css.getPropertyValue(name)); return isFinite(v) ? v : fallback; };
+    const OPEN_MS = num('--hud-open-ms', 850);
+    const CLOSE_MS = num('--hud-close-ms', 600);
+    const CHAMFER = num('--hud-chamfer', 18);
+    const INK = css.getPropertyValue('--hud-ink').trim() || '#032b44';
+    const WHITE = css.getPropertyValue('--hud-white').trim() || '#ffffff';
+    const reduceMQ = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+    const reduced = () => !!(reduceMQ && reduceMQ.matches);
 
-  <div class="dsection">// CHARACTER & TOOLS</div>
-  <div class="ditem" onclick="closeDrawer(); stub('CHARACTERS');"><span class="di">◇</span><span class="en">CHARACTERS</span><span class="ja">キャラクター</span></div>
-  <div class="ditem" onclick="closeDrawer(); stub('YOMI');"><span class="di">◇</span><span class="en">YOMI</span><span class="ja">占い</span></div>
-  <div class="ditem" onclick="closeDrawer(); stub('SOUND');"><span class="di">♪</span><span class="en">SOUND</span><span class="ja">燈の楽曲</span></div>
+    let isOpen = false;
+    let progress = 0;          // 0 = 閉じている, 1 = 開ききった
+    let rafId = null;
+    let paths = [];
+    let savedScrollY = 0;
+    let locked = false;
+    const clamp = (v, a, b) => Math.min(Math.max(v, a), b);
+    const easeOutCubic = (t) => 1 - Math.pow(1 - t, 3);
+    const easeOutQuart = (t) => 1 - Math.pow(1 - t, 4);
 
-  <div class="dsection">// SITE</div>
-  <!-- SUPPORT：中身が準備中のため、公開できる内容ができるまでメニューから外している -->
-  <!-- GOODS：中身が準備中のため、公開できる内容ができるまでメニューから外している -->
-  <a class="ditem" href="/contact" onclick="closeDrawer(); stub('CONTACT'); return false;"><span class="di">✉</span><span class="en">CONTACT</span><span class="ja">お問い合わせ</span></a>
-  <a class="ditem" href="/about" onclick="closeDrawer(); stub('ABOUT'); return false;"><span class="di">?</span><span class="en">ABOUT</span><span class="ja">エテルナログとは</span></a>
-  <a class="ditem" href="/privacy" onclick="closeDrawer(); stub('PRIVACY'); return false;"><span class="di">🔒</span><span class="en">PRIVACY</span><span class="ja">プライバシーポリシー</span></a>
-  <a class="ditem" href="/operator" onclick="closeDrawer(); stub('OPERATOR'); return false;"><span class="di">i</span><span class="en">OPERATOR</span><span class="ja">運営者情報</span></a>
-</aside>
+    // 枠線とノイズ用の板を、実際の背景の位置（ノッチ・ホームバーの分を引いた位置）に合わせて作る
+    function buildGeometry(){
+      const sr = stage.getBoundingClientRect();
+      const br = hudBg.getBoundingClientRect();
+      const w = Math.max(1, sr.width), h = Math.max(1, sr.height);
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.max(1, Math.round(br.width * dpr));
+      canvas.height = Math.max(1, Math.round(br.height * dpr));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const x1 = br.left - sr.left, y1 = br.top - sr.top;
+      const x2 = x1 + br.width, y2 = y1 + br.height;
+      const c = CHAMFER;
+      const oct = (g, cc) => [
+        `M ${x1 + g + cc} ${y1 + g}`, `L ${x2 - g - cc} ${y1 + g}`, `L ${x2 - g} ${y1 + g + cc}`,
+        `L ${x2 - g} ${y2 - g - cc}`, `L ${x2 - g - cc} ${y2 - g}`, `L ${x1 + g + cc} ${y2 - g}`,
+        `L ${x1 + g} ${y2 - g - cc}`, `L ${x1 + g} ${y1 + g + cc}`, 'Z'
+      ].join(' ');
+      const headerY = y1 + 64, footerY = y2 - 44, b = 22;
+      svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+      svg.innerHTML =
+        `<path class="hud-stroke" d="${oct(4, Math.max(6, c - 3))}" fill="none" stroke="${WHITE}" stroke-width="1" stroke-opacity="0.85"/>` +
+        `<path class="hud-stroke" d="${oct(0, c)}" fill="none" stroke="${INK}" stroke-width="1.75"/>` +
+        `<path class="hud-stroke" d="M ${x1 + 14} ${headerY} L ${x2 - 14} ${headerY}" fill="none" stroke="${INK}" stroke-width="1" stroke-opacity="0.55"/>` +
+        `<path class="hud-stroke" d="M ${x1 + 14} ${footerY} L ${x2 - 14} ${footerY}" fill="none" stroke="${INK}" stroke-width="1" stroke-opacity="0.55"/>` +
+        `<path class="hud-stroke" d="M ${x1} ${y1 + c + b} L ${x1} ${y1 + c} L ${x1 + c} ${y1} L ${x1 + c + b} ${y1}" fill="none" stroke="${INK}" stroke-width="3.2" stroke-linecap="square"/>` +
+        `<path class="hud-stroke" d="M ${x2 - c - b} ${y1} L ${x2 - c} ${y1} L ${x2} ${y1 + c} L ${x2} ${y1 + c + b}" fill="none" stroke="${INK}" stroke-width="3.2" stroke-linecap="square"/>` +
+        `<path class="hud-stroke" d="M ${x2} ${y2 - c - b} L ${x2} ${y2 - c} L ${x2 - c} ${y2} L ${x2 - c - b} ${y2}" fill="none" stroke="${INK}" stroke-width="3.2" stroke-linecap="square"/>` +
+        `<path class="hud-stroke" d="M ${x1 + c + b} ${y2} L ${x1 + c} ${y2} L ${x1} ${y2 - c} L ${x1} ${y2 - c - b}" fill="none" stroke="${INK}" stroke-width="3.2" stroke-linecap="square"/>`;
+      paths = Array.from(svg.querySelectorAll('.hud-stroke')).map((el) => {
+        const len = el.getTotalLength ? el.getTotalLength() : 0;
+        el.style.strokeDasharray = `${len}`;
+        el.style.strokeDashoffset = `${len}`;
+        return { el, len };
+      });
+    }
+
+    // 2段目の砂嵐・走査線・横ずれ
+    function renderNoise(k){
+      const w = canvas.clientWidth, h = canvas.clientHeight;
+      ctx.clearRect(0, 0, w, h);
+      if (k <= 0.01 || reduced()) return;
+      ctx.fillStyle = `rgba(255,255,255,${0.24 * k})`;
+      for (let y = 0; y < h; y += 4) ctx.fillRect(0, y, w, 1.5);
+      const grains = Math.floor(260 * k);
+      for (let i = 0; i < grains; i++){
+        const r = Math.random();
+        ctx.fillStyle = r < 0.52 ? `rgba(255,255,255,${0.65 * k})` : r < 0.84 ? `rgba(2,132,199,${0.42 * k})` : `rgba(3,43,68,${0.35 * k})`;
+        ctx.fillRect(Math.random() * w, Math.random() * h, 2 + Math.random() * 14, 1.5 + Math.random() * 2.5);
+      }
+      const tears = Math.floor(5 * k);
+      for (let i = 0; i < tears; i++){
+        ctx.fillStyle = i % 2 === 0 ? `rgba(255,255,255,${0.48 * k})` : `rgba(56,189,248,${0.45 * k})`;
+        ctx.fillRect(0, Math.random() * h, w, 3 + Math.random() * 10);
+      }
+    }
+
+    // 進み具合 p（0〜1）に合わせて見た目を決める
+    function applyState(p){
+      const red = reduced();
+      const frameP = easeOutCubic(clamp(p / (red ? 0.5 : 0.32), 0, 1));
+      for (const it of paths) it.el.style.strokeDashoffset = `${it.len * (1 - frameP)}`;
+
+      const bgP = easeOutCubic(clamp(red ? p / 0.6 : (p - 0.30) / 0.36, 0, 1));
+      hudBg.style.opacity = `${bgP}`;
+      dim.style.opacity = `${bgP}`;
+
+      let noise = 0;
+      if (!red && p > 0.28 && p < 0.92) noise = Math.sin(((p - 0.28) / 0.64) * Math.PI);
+      renderNoise(noise);
+
+      const clearP = easeOutQuart(clamp(red ? (p - 0.3) / 0.7 : (p - 0.62) / 0.38, 0, 1));
+      hudContent.style.opacity = `${clearP}`;
+      hudContent.style.filter = (red || clearP >= 0.99) ? 'none' : `blur(${((1 - clearP) * 7).toFixed(2)}px)`;
+      hudContent.style.transform = red ? 'none' : `translateY(${((1 - clearP) * 6).toFixed(2)}px)`;
+
+      // 項目は少しずつ時間をずらして定着させる（数が多いので、ずれ幅の合計は0.25までにする）
+      const step = Math.min(0.045, 0.25 / Math.max(1, navItems.length));
+      navItems.forEach((item, i) => {
+        let ip;
+        if (red) ip = clearP;
+        else {
+          const s = 0.64 + i * step;
+          ip = easeOutQuart(clamp((p - s) / (1 - s), 0, 1));
+        }
+        item.style.opacity = `${ip}`;
+        item.style.transform = red ? 'none' : `translateX(${((1 - ip) * 12).toFixed(2)}px)`;
+      });
+    }
+
+    // 背面のスクロールを止める／戻す（iPhoneのSafariでも止まるよう、位置を覚えて固定する）
+    function lockScroll(){
+      if (locked) return;
+      locked = true;
+      savedScrollY = window.scrollY || window.pageYOffset || 0;
+      document.body.style.top = `-${savedScrollY}px`;
+      document.body.classList.add('hud-locked');
+    }
+    function unlockScroll(){
+      if (!locked) return;
+      locked = false;
+      document.body.classList.remove('hud-locked');
+      document.body.style.top = '';
+      const html = document.documentElement;
+      const prev = html.style.scrollBehavior;
+      html.style.scrollBehavior = 'auto';
+      window.scrollTo(0, savedScrollY);
+      html.style.scrollBehavior = prev;
+    }
+
+    function setPageInert(on){
+      const root = pageRoot();
+      if (root) { if (on) root.setAttribute('inert', ''); else root.removeAttribute('inert'); }
+      if (on) { overlay.removeAttribute('inert'); overlay.setAttribute('aria-hidden', 'false'); }
+      else { overlay.setAttribute('inert', ''); overlay.setAttribute('aria-hidden', 'true'); }
+    }
+
+    function finishClose(returnFocus){
+      overlay.classList.remove('is-active');
+      setPageInert(false);
+      unlockScroll();
+      const b = openBtn();
+      if (b) {
+        b.setAttribute('aria-expanded', 'false');
+        if (returnFocus) { try { b.focus({ preventScroll: true }); } catch (e) { b.focus(); } }
+      }
+    }
+
+    function animateTo(target, onDone){
+      if (rafId) cancelAnimationFrame(rafId);
+      const from = progress;
+      let dur = target > from ? OPEN_MS : CLOSE_MS;
+      if (reduced()) dur = target > from ? 220 : 160;
+      dur = dur * Math.abs(target - from);
+      const t0 = performance.now();
+      function tick(now){
+        const t = dur > 0 ? clamp((now - t0) / dur, 0, 1) : 1;
+        progress = from + (target - from) * t;
+        applyState(progress);
+        if (t < 1) rafId = requestAnimationFrame(tick);
+        else { progress = target; applyState(progress); rafId = null; if (onDone) onDone(); }
+      }
+      rafId = requestAnimationFrame(tick);
+    }
+
+    // 英語版（Google翻訳経由）では、画面の上に翻訳のバーがかぶさる。
+    // そのままだとメニュー上部の CLOSE がバーの下に隠れるため、かぶさっている高さだけメニューを下げる。
+    function topCoverHeight(){
+      const el = document.elementFromPoint(Math.round(window.innerWidth / 2), 1);
+      if (!el || overlay.contains(el)) return 0;
+      const root = pageRoot();
+      if (root && root.contains(el)) return 0;
+      let n = el;
+      for (let i = 0; n && n !== document.body && n !== document.documentElement && i < 20; i++, n = n.parentElement) {
+        const pos = getComputedStyle(n).position;
+        if (n.tagName === 'IFRAME' || pos === 'fixed' || pos === 'sticky') {
+          const b = n.getBoundingClientRect().bottom;
+          return (b > 0 && b < window.innerHeight / 3) ? Math.round(b) : 0;
+        }
+      }
+      return 0;
+    }
+    function placeOverlay(){
+      const t = topCoverHeight();
+      overlay.style.top = t > 0 ? `${t}px` : '';
+    }
+
+    function open(){
+      if (isOpen) return;
+      isOpen = true;
+      placeOverlay();
+      lockScroll();
+      overlay.classList.add('is-active');
+      setPageInert(true);
+      const b = openBtn(); if (b) b.setAttribute('aria-expanded', 'true');
+      const nav = overlay.querySelector('.hud-nav'); if (nav) nav.scrollTop = 0;
+      buildGeometry();
+      applyState(progress);
+      try { closeBtn.focus({ preventScroll: true }); } catch (e) { closeBtn.focus(); }
+      animateTo(1);
+    }
+
+    // instant = true：動きなしですぐ閉じる（項目を押したとき。スクロール止めを先に外して、ページ内の移動が効くようにする）
+    function close(instant){
+      if (!isOpen) return;
+      isOpen = false;
+      if (instant) {
+        if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+        progress = 0;
+        applyState(0);
+        finishClose(true);
+        return;
+      }
+      animateTo(0, () => finishClose(true));
+    }
+
+    dim.addEventListener('click', () => close());
+    document.addEventListener('keydown', (e) => {
+      if (!isOpen) return;
+      if (e.key === 'Escape') { e.preventDefault(); close(); return; }
+      if (e.key !== 'Tab') return;
+      // 開いている間は、Tabの移動をメニューの中だけで回す
+      const f = Array.from(overlay.querySelectorAll('button, a[href]')).filter((el) => !el.disabled && el.offsetParent !== null);
+      if (!f.length) return;
+      const first = f[0], last = f[f.length - 1];
+      if (e.shiftKey && (document.activeElement === first || !overlay.contains(document.activeElement))) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && (document.activeElement === last || !overlay.contains(document.activeElement))) { e.preventDefault(); first.focus(); }
+    });
+    window.addEventListener('resize', () => { if (overlay.classList.contains('is-active')) { placeOverlay(); buildGeometry(); applyState(progress); } });
+
+    window.eternalogHud = { open, close, isOpen: () => isOpen };
+  })();
+</script>
 
 <script>
   // サーバー（Cloudflare Worker）の住所。ページを開いた瞬間に動く処理（決済から戻った時の確認、
@@ -1645,8 +2036,14 @@
     setTimeout(() => svg.remove(), 2200);
   };
 
-  function openDrawer(){ document.getElementById('drawer').classList.add('show'); document.getElementById('drawerBack').classList.add('show'); }
-  function scrollToTop(){ window.scrollTo({ top: 0, behavior: 'smooth' }); }
+  function openDrawer(){ if (window.eternalogHud) window.eternalogHud.open(); }
+  // ページの縦スクロールは window ではなく .device の中で起きているため、両方を一番上に戻す
+  // （以前は window だけを動かしていて、TOPを押しても上に戻らなかった）
+  function scrollToTop(){
+    const dev = document.querySelector('.device');
+    if (dev && dev.scrollTop > 0) dev.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
   function openTranslatedSite(){
     const url = 'https://translate.google.com/translate?sl=ja&tl=en&u=' + encodeURIComponent(window.location.href);
     window.open(url, '_blank');
@@ -1846,7 +2243,7 @@
     });
   })();
 
-  function closeDrawer(){ document.getElementById('drawer').classList.remove('show'); document.getElementById('drawerBack').classList.remove('show'); }
+  function closeDrawer(instant){ if (window.eternalogHud) window.eternalogHud.close(!!instant); }
 
   // ===== システムステータス・ティッカー（時刻／信号強度／接続ノード数） =====
   (function initSystemTicker(){
