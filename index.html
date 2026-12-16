@@ -1039,6 +1039,30 @@
     background-size:5px 22px; background-repeat:repeat-y;
   }
   .shat-page-text{ display:block; white-space:pre-wrap; }
+  /* ===== 広告枠（2026年12月16日）：トップページの決まった場所に置く、四角い広告枠 =====
+     中身は下の AD_SLOT_CONFIG で切り替える（自前のPR／AdSense／非表示）。
+     広告が読み込まれる前から高さを確保して、下の文字が後からずれないようにしている。 */
+  .adslot{ position:relative; margin:4px 16px 22px; padding:8px 10px 10px; border:1px solid var(--line); border-radius:4px; background:#fff; }
+  .adslot::before, .adslot::after{ content:''; position:absolute; width:9px; height:9px; border:1.5px solid var(--accent); opacity:.55; pointer-events:none; }
+  .adslot::before{ top:-1px; left:-1px; border-right:none; border-bottom:none; }
+  .adslot::after{ bottom:-1px; right:-1px; border-left:none; border-top:none; }
+  .adslot-head{ display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:6px; font-size:8px; letter-spacing:1.5px; color:var(--ink-soft); }
+  .adslot-tag{ font-family:'Noto Sans JP',sans-serif; font-size:9px; letter-spacing:.5px; padding:0 5px; border:1px solid var(--line); border-radius:2px; color:var(--ink-soft); }
+  .adslot-body{ display:flex; align-items:center; justify-content:center; min-height:var(--adslot-h, 100px); }
+  .adslot-body > ins.adsbygoogle{ display:block; width:100%; min-height:var(--adslot-h, 100px); }
+  .adslot.is-off{ display:none; }
+  /* 自前のPR（広告サービスが決まるまで、この枠を埋める） */
+  .adslot-house{ display:flex; flex-direction:column; justify-content:center; gap:6px; width:100%; min-height:var(--adslot-h, 100px); padding:12px 14px; border-radius:3px; text-decoration:none; color:var(--ink);
+    background:linear-gradient(135deg, rgba(0,90,200,.05), rgba(0,184,212,.07)); border:1px dashed rgba(0,90,200,.28); }
+  .adslot-house-kicker{ font-family:'Orbitron',sans-serif; font-size:9px; letter-spacing:2px; color:var(--accent); }
+  .adslot-house-title{ font-size:14px; font-weight:700; line-height:1.5; }
+  .adslot-house-text{ font-size:11.5px; line-height:1.7; color:var(--ink-soft); }
+  .adslot-house-cta{ align-self:flex-start; margin-top:2px; font-family:'Orbitron',sans-serif; font-size:9px; letter-spacing:1px; color:#fff; background:var(--accent); padding:4px 10px; border-radius:2px; }
+  /* ?adpreview=1 を付けて開いた時だけ出す、大きさの見本（本物の広告がこの大きさで入る） */
+  .adslot-preview{ display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; width:100%; max-width:var(--adslot-w, 100%); min-height:var(--adslot-h, 100px);
+    border:1px dashed rgba(0,90,200,.45); border-radius:2px; color:var(--accent); font-family:'Orbitron',sans-serif; font-size:10px; letter-spacing:1.5px;
+    background:repeating-linear-gradient(45deg, rgba(0,90,200,.035) 0 8px, transparent 8px 16px); }
+  .adslot-preview small{ font-family:'Noto Sans JP',sans-serif; font-size:10px; letter-spacing:0; color:var(--ink-soft); }
   .site-about{ margin:0 16px 22px; padding:14px 16px; border:1px solid var(--line); border-radius:12px; background:#fff; font-size:13px; line-height:1.9; color:var(--ink); }
   .site-about p{ margin:0 0 10px; }
   .site-about ul{ margin:0 0 10px; padding-left:1.2em; }
@@ -1502,6 +1526,13 @@
   </div>
 
 
+  <!-- 広告枠 1（2026年12月16日）：ARCHIVEの下。300×250（レクタングル）の大きさを確保している。
+       中身はスクリプトの AD_SLOT_CONFIG で決まる。モニタやチャンネルの帯からは離してある。 -->
+  <aside class="adslot" data-adslot="mid" aria-label="広告" style="--adslot-h:250px; --adslot-w:300px;">
+    <div class="adslot-head mono"><span>[ SPONSOR // SLOT_01 ]</span><span class="adslot-tag">広告</span></div>
+    <div class="adslot-body"></div>
+  </aside>
+
   <!-- ABOUT：サイトの説明（JavaScriptが動く前から読める文字として置く。検索・審査にもこの内容が見える） -->
   <h2 class="sec-label mono">// ABOUT ETERNALOG</h2>
   <section class="site-about">
@@ -1515,6 +1546,13 @@
     </ul>
     <p class="site-about-note">キャラクターの発言や記事はAIによって自動生成されています。詳しくは <a href="/about" data-panel="ABOUT">エテルナログとは</a> ・ <a href="/operator" data-panel="OPERATOR">運営者情報</a> をご覧ください。AI占い師・観月ヨミの本格鑑定については <a href="/yomi" data-panel="YOMI_CARD">ヨミの本格鑑定（AI占い・1回<span data-yomi-price>100円</span>）</a> へ。</p>
   </section>
+
+  <!-- 広告枠 2（2026年12月16日）：説明欄の下、フッターの前。320×100（横長）の大きさを確保している。
+       下のリンクを押し間違えないよう、フッターとの間を空けてある。 -->
+  <aside class="adslot" data-adslot="foot" aria-label="広告" style="--adslot-h:100px; --adslot-w:320px; margin-bottom:30px;">
+    <div class="adslot-head mono"><span>[ SPONSOR // SLOT_02 ]</span><span class="adslot-tag">広告</span></div>
+    <div class="adslot-body"></div>
+  </aside>
 
   <footer>
     <nav class="foot-links mono" style="flex-wrap:wrap;gap:8px 14px;"><a href="/archive/" data-panel="ARCHIVE" style="color:inherit;text-decoration:none;">ARCHIVE</a><a href="/about" data-panel="ABOUT" style="color:inherit;text-decoration:none;">ABOUT</a><a href="/yomi" data-panel="YOMI_CARD" style="color:inherit;text-decoration:none;">AI占い</a><a href="/operator" data-panel="OPERATOR" style="color:inherit;text-decoration:none;">OPERATOR</a><a href="/privacy" data-panel="PRIVACY" style="color:inherit;text-decoration:none;">PRIVACY</a><a href="/contact" data-panel="CONTACT" style="color:inherit;text-decoration:none;">CONTACT</a></nav>
@@ -2709,6 +2747,93 @@
     });
     // サイト訪問直後は情報が多いため、最初のPRは14秒後まで待つ
     setTimeout(showAd, 14000);
+  })();
+
+  // ===== 広告枠（2026年12月16日）：トップページの四角い広告枠の中身を決める =====
+  // 切り替えは AD_SLOT_CONFIG の1か所だけ。
+  //   provider: 'house'   … 広告サービスが決まるまで、自前のPR（Audible・タイアップ募集）で埋める（今はこれ）
+  //   provider: 'adsense' … AdSenseの広告を出す。各枠の adsenseSlot に、AdSenseの管理画面で作った
+  //                          「広告ユニット」の番号（data-ad-slot の数字）を入れる。番号が空の枠は自前のPRのまま。
+  //   provider: 'none'    … 枠ごと隠す
+  // 自前のPRにしているのは、空の枠や「準備中」と見える表示を、AdSenseの審査中に残さないため。
+  // URLの最後に ?adpreview=1 を付けて開くと、本物の広告が入る大きさの見本だけを表示する（確認用）。
+  (function initAdSlots(){
+    const AD_SLOT_CONFIG = {
+      provider: 'house',
+      adsenseClient: 'ca-pub-6012983241857991', // <head>で読み込んでいるAdSenseのコードと同じ番号
+      slots: {
+        mid:  { adsenseSlot: '', house: 'audible' },
+        foot: { adsenseSlot: '', house: 'openslot' },
+      },
+    };
+
+    // 自前のPR。行き先が本物のものだけを置く（押しても何も起きない枠は作らない）
+    function houseCreative(kind){
+      if (kind === 'audible') {
+        const url = window.eternalogAudibleUrl && window.eternalogAudibleUrl();
+        if (!url) return null;
+        return { kicker: 'PR // AUDIBLE', title: '耳が空いている時間に、本を一冊。',
+                 text: '作業しながら、移動しながら。Audibleは、はじめての人なら無料体験から始められます。',
+                 cta: '無料体験を見る ▸', href: url, external: true };
+      }
+      if (kind === 'openslot') {
+        return { kicker: 'OPEN SLOT // 広告主募集', title: 'この枠に、あなたの信号を。',
+                 text: 'EternaLogでのタイアップ・広告掲載のご相談は、お問い合わせから。',
+                 cta: 'お問い合わせ ▸', href: '/contact', panel: 'CONTACT' };
+      }
+      return null;
+    }
+
+    function renderHouse(body, kind){
+      const c = houseCreative(kind);
+      if (!c) return false;
+      const a = document.createElement('a');
+      a.className = 'adslot-house';
+      a.href = c.href;
+      if (c.external) { a.target = '_blank'; a.rel = 'sponsored noopener'; }
+      if (c.panel) a.setAttribute('data-panel', c.panel); // 既存の仕組みで燈のパネルとして開く
+      const k = document.createElement('span'); k.className = 'adslot-house-kicker'; k.textContent = c.kicker;
+      const t = document.createElement('span'); t.className = 'adslot-house-title'; t.textContent = c.title;
+      const x = document.createElement('span'); x.className = 'adslot-house-text'; x.textContent = c.text;
+      const b = document.createElement('span'); b.className = 'adslot-house-cta'; b.textContent = c.cta;
+      a.append(k, t, x, b);
+      body.replaceChildren(a);
+      return true;
+    }
+
+    function renderAdsense(body, slotId){
+      const ins = document.createElement('ins');
+      ins.className = 'adsbygoogle';
+      ins.setAttribute('data-ad-client', AD_SLOT_CONFIG.adsenseClient);
+      ins.setAttribute('data-ad-slot', slotId);
+      ins.setAttribute('data-ad-format', 'auto');
+      ins.setAttribute('data-full-width-responsive', 'true');
+      body.replaceChildren(ins);
+      try { (window.adsbygoogle = window.adsbygoogle || []).push({}); } catch (e) {}
+    }
+
+    function renderPreview(body, el){
+      const w = (el.style.getPropertyValue('--adslot-w') || '').replace('px', '').trim();
+      const h = (el.style.getPropertyValue('--adslot-h') || '').replace('px', '').trim();
+      const box = document.createElement('div');
+      box.className = 'adslot-preview';
+      box.textContent = 'AD ' + (w || '?') + ' × ' + (h || '?');
+      const note = document.createElement('small');
+      note.textContent = '本物の広告がこの大きさで入ります';
+      box.appendChild(note);
+      body.replaceChildren(box);
+    }
+
+    const preview = /[?&]adpreview=1\b/.test(location.search);
+    document.querySelectorAll('.adslot[data-adslot]').forEach((el) => {
+      const body = el.querySelector('.adslot-body');
+      const conf = AD_SLOT_CONFIG.slots[el.getAttribute('data-adslot')] || {};
+      if (!body) return;
+      if (preview) { renderPreview(body, el); return; }
+      if (AD_SLOT_CONFIG.provider === 'none') { el.classList.add('is-off'); return; }
+      if (AD_SLOT_CONFIG.provider === 'adsense' && conf.adsenseSlot) { renderAdsense(body, conf.adsenseSlot); return; }
+      if (!renderHouse(body, conf.house)) el.classList.add('is-off');
+    });
   })();
 
   // ===== 燈のアバター（2026年11月27日：待機動画からの差し替え。Mesh Avatar Studio・MITライセンス） =====
