@@ -1560,6 +1560,68 @@
   }
   .chip-icon{ font-size:14px; line-height:1; }
   .feat-title, .feat-desc, .feat-cta{ display:block; }
+  /* ===== 段階1：見本「ポップ白サイバー」のヘッダーと画面の質感（2026年12月18日） =====
+     朝・昼・夕は白い帯に水色の線、夜は今の紺色のまま（文字の色だけ合わせる）。
+     モニターの中の質感は、どの時間帯でも同じ（画面そのものの見え方なので）。 */
+  header{
+    min-height:64px; padding:10px 14px;
+    background:rgba(255,255,255,.95);
+    border-bottom:1.5px solid #b8eef6;
+    box-shadow:0 4px 12px rgba(150,168,196,.18);
+  }
+  #hudOpenBtn{ width:40px; height:40px; border-radius:13px; background:#fff; border:1.5px solid #b8eef6; }
+  .brand{ gap:9px; min-width:0; }
+  .brand-text{ display:flex; flex-direction:column; gap:3px; min-width:0; }
+  .brand-name{ font-size:16px; line-height:1.05; letter-spacing:1.2px; color:#26335c; }
+  .brand-name .brand-log{ color:#00788c; }
+  .brand-sub{ font-size:6.8px; font-weight:600; letter-spacing:.1em; color:#4a5d68; white-space:nowrap; }
+  .header-right{ flex-direction:column; align-items:flex-end; gap:4px; }
+  .header-right .sys-ticker{ order:2; }
+  .onair-pill{
+    display:inline-flex; align-items:center; gap:5px;
+    padding:4px 9px 4px 8px; border-radius:999px;
+    background:#fff0f8; border:1.5px solid #ffc2e2; color:#c4006b;
+    font-size:9px; font-weight:700; letter-spacing:.1em; line-height:1; white-space:nowrap;
+  }
+  .onair-dot{ width:7px; height:7px; border-radius:50%; background:#ff4fa0; animation:onairBlink 1.4s linear infinite; }
+  @keyframes onairBlink{ 0%,50%{ opacity:1; } 50.01%,100%{ opacity:.18; } }
+  @media (max-width:400px){ .sys-ticker #sysNodes{ display:none; } }
+
+  body[data-time-theme="night"] header{ box-shadow:0 4px 14px rgba(0,0,0,.32); }
+  body[data-time-theme="night"] #hudOpenBtn{ background:#14233f; border-color:#2f4773; }
+  body[data-time-theme="night"] .brand-name .brand-log{ color:#7be8ff; }
+  body[data-time-theme="night"] .brand-sub{ color:#9fb2cf; }
+  body[data-time-theme="night"] .onair-pill{ background:rgba(255,79,160,.14); border-color:rgba(255,130,190,.5); color:#ffa6d2; }
+
+  /* モニターの画面：内側の影と白い縁、走査線、ななめの反射、右下のチャンネル表示 */
+  .pop-screen-fx{
+    position:absolute; inset:0; z-index:5; pointer-events:none; overflow:hidden; border-radius:12px;
+    box-shadow:inset 0 0 18px rgba(0,90,120,.28), inset 0 0 0 1px rgba(255,255,255,.55);
+  }
+  .psf-scan{ position:absolute; inset:0; background:repeating-linear-gradient(180deg, rgba(255,255,255,.11) 0 1px, rgba(0,0,0,0) 1px 3px); }
+  .psf-gloss{
+    position:absolute; left:-20%; top:-60%; width:75%; height:120%; transform:rotate(-18deg);
+    background:linear-gradient(180deg, rgba(255,255,255,.22), rgba(255,255,255,0));
+  }
+  .psf-label{
+    position:absolute; right:10px; bottom:8px;
+    font-size:8px; font-weight:700; letter-spacing:.12em; color:rgba(255,255,255,.9);
+    text-shadow:0 0 4px rgba(0,120,140,.6);
+  }
+  /* 燈のモニターだけ、角の印を白く細く、上から下へ流れる線を白い光の線にする（読み物の小さなモニターは今までどおり） */
+  .hero-video-frame > .mon-hud .mon-corner{
+    width:12px; height:12px; border-color:rgba(255,255,255,.85);
+    filter:drop-shadow(0 0 2px rgba(0,120,140,.55));
+  }
+  .hero-video-frame > .mon-hud .mon-sweep{
+    height:28px; top:-28px;
+    background:linear-gradient(180deg, rgba(255,255,255,0), rgba(255,255,255,.24), rgba(255,255,255,0));
+    animation-duration:4.5s;
+  }
+  @media (prefers-reduced-motion: reduce){
+    .hero-video-frame > .mon-hud .mon-sweep{ animation:none; display:none; }
+    .onair-dot{ animation:none; }
+  }
 </style>
 </head>
 <body class="scan">
@@ -1588,7 +1650,10 @@
     <button type="button" class="icon-btn" id="hudOpenBtn" onclick="openDrawer()" aria-label="メニューを開く" aria-haspopup="dialog" aria-expanded="false" aria-controls="hudMenuOverlay"><span class="burger" aria-hidden="true"><i></i><i></i><i></i></span></button>
     <div class="brand">
       <div class="brand-mark"></div>
-      <h1 class="brand-name mono">ETERNALOG</h1>
+      <div class="brand-text">
+        <h1 class="brand-name mono">ETERNA<span class="brand-log">LOG</span></h1>
+        <span class="brand-sub mono" aria-hidden="true">AI OBSERVATION CONSOLE</span>
+      </div>
     </div>
     <div class="header-right">
       <div class="sys-ticker mono">
@@ -1596,7 +1661,7 @@
         <span id="sysNodes">N:128</span>
         <span id="sysClock">--:--:--</span>
       </div>
-      <div class="icon-btn"><div class="live-dot"></div></div>
+      <span class="onair-pill mono" role="img" aria-label="配信中"><i class="onair-dot" aria-hidden="true"></i>ON AIR</span>
     </div>
   </header>
 
@@ -1652,6 +1717,13 @@
 
       <!-- ガラス反射 -->
       <div class="screen-glass"></div>
+
+      <!-- 画面の質感（2026年12月18日：見本「ポップ白サイバー」から取り込み）：走査線・内側の影・ななめの反射・チャンネル表示 -->
+      <div class="pop-screen-fx" aria-hidden="true">
+        <div class="psf-scan"></div>
+        <div class="psf-gloss"></div>
+        <span class="psf-label mono" id="heroFeedLabel">OBS_FEED // CH_01</span>
+      </div>
 
       <!-- 試験実装：モニター内メニュー（cmdウィンドウ風。浮遊ターミナルとは別枠の常駐ナビ）
            タップすると左半分・縦いっぱいに拡大し、SIGNAL最新記事をタイピング表示する -->
@@ -7362,6 +7434,19 @@
   // 帯はふだん左へゆっくり流れ、指で横に払うとその勢いで速くなり、少しずつ元の速さに戻る。
   // 払った直後のタップは開かない（払うつもりで開いてしまわないように）。
   // 動きを減らす設定の端末では自動では流さず、指で動かしたときだけ動く。画面の外にあるときは止める。
+  // 段階1（2026年12月18日）：モニター右下の「OBS_FEED // CH_0n」を、モニター上の帯のチャンネル表示に合わせる
+  (function initFeedLabel(){
+    const src = document.getElementById('heroChannelLine');
+    const label = document.getElementById('heroFeedLabel');
+    if (!src || !label) return;
+    const sync = () => {
+      const m = (src.textContent || '').match(/CH-?(\d+)/i);
+      label.textContent = 'OBS_FEED // CH_' + (m ? String(m[1]).padStart(2, '0') : '01');
+    };
+    sync();
+    try { new MutationObserver(sync).observe(src, { childList:true, characterData:true, subtree:true }); } catch (e) {}
+  })();
+
   (function initContents(){
     document.querySelectorAll('.feat-card[data-open]').forEach((card) => {
       card.addEventListener('click', () => openFromLink(card.getAttribute('data-open')));
