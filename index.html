@@ -3070,6 +3070,9 @@ body[data-time-theme="night"] .pr-transmission.pr-line::after{ background:linear
   .sig-caret{ transition:none; }
 }
 
+/* --- ラジオのブース動画（静止画と同じ置き方） --- */
+.hero-ch-screen video{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:center center; background:#0a0812; }
+
 </style>
 </head>
 <body>
@@ -8406,14 +8409,24 @@ body[data-time-theme="night"] .pr-transmission.pr-line::after{ background:linear
         chRadioLatest = it;
       }).catch(() => {});
   }
+  // ラジオのブースの動画（正再生のあとに逆再生をつないだ1本を、音なしで繰り返す）。動きを減らす設定では静止画のまま
+  function radioBoothMediaHtml(alt, style){
+    const st = style ? ' style="' + style + '"' : '';
+    const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduce) return '<img src="eternaradio-booth.jpg" alt="' + alt + '"' + st + '>';
+    return '<video src="eternaradio-booth-loop.mp4?v=20261218" poster="eternaradio-booth-loop.jpg" muted playsinline loop autoplay preload="none" disablepictureinpicture aria-label="' + (alt || 'ETERNARADIOのブース') + '"' + st + '></video>';
+  }
+  function radioBoothPlay(root){ const v = root && root.querySelector('video'); if (v) { v.muted = true; const pr = v.play(); if (pr && pr.catch) pr.catch(() => {}); } }
+  window.eternalogRadioBoothMediaHtml = radioBoothMediaHtml; window.eternalogRadioBoothPlay = radioBoothPlay;
   function chRadioEnter(){
     window.eternalogMarkChannel('radio');
     const fg = document.getElementById('firstGuide'); if (fg) fg.remove();
     if (window.eternalogMonitorGlitch) window.eternalogMonitorGlitch();
     const scr = document.getElementById('heroChScreen');
     if (scr) {
-      if (!scr.firstChild) scr.innerHTML = '<img src="eternaradio-booth.jpg" alt="">';
+      if (!scr.firstChild) scr.innerHTML = radioBoothMediaHtml('', '');
       scr.classList.add('show');
+      radioBoothPlay(scr);
     }
     const frame = document.querySelector('.hero-video-frame'); if (frame) frame.classList.add('ch-radio');
     const shell = document.querySelector('.hero-monitor-shell'); if (shell) shell.classList.add('ch-radio');
@@ -8427,7 +8440,7 @@ body[data-time-theme="night"] .pr-transmission.pr-line::after{ background:linear
     chRadioFetchLatest();
   }
   function chRadioLeave(){
-    const scr = document.getElementById('heroChScreen'); if (scr) scr.classList.remove('show');
+    const scr = document.getElementById('heroChScreen'); if (scr) { scr.classList.remove('show'); const v = scr.querySelector('video'); if (v) v.pause(); }
     const frame = document.querySelector('.hero-video-frame'); if (frame) frame.classList.remove('ch-radio');
     const shell = document.querySelector('.hero-monitor-shell'); if (shell) shell.classList.remove('ch-radio');
     const p = document.getElementById('radioControlPanel'); if (p) p.remove();
@@ -10319,7 +10332,7 @@ body[data-time-theme="night"] .pr-transmission.pr-line::after{ background:linear
     const onAir = document.createElement('div');
     onAir.style.cssText = 'position:relative;aspect-ratio:1375/768;background:#0a0812;border-radius:10px;overflow:hidden;margin-bottom:14px;border:1px solid rgba(225,29,72,.25);';
     onAir.innerHTML =
-      '<img src="eternaradio-booth.jpg" alt="ETERNARADIO NETHER FM 666.6MHz" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center center;" onerror="this.style.display=\'none\'">' +
+      window.eternalogRadioBoothMediaHtml('ETERNARADIO NETHER FM 666.6MHz', 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center center;') +
       '<div class="mon-hud">' +
         '<div class="mon-corner tl" style="border-color:var(--c-rururu);"></div>' +
         '<div class="mon-corner tr" style="border-color:var(--c-rururu);"></div>' +
@@ -10327,6 +10340,7 @@ body[data-time-theme="night"] .pr-transmission.pr-line::after{ background:linear
         '<div class="mon-corner br" style="border-color:var(--c-rururu);"></div>' +
       '</div>';
     bodyEl.appendChild(onAir);
+    if (window.eternalogRadioBoothPlay) window.eternalogRadioBoothPlay(onAir);
 
     const soundBtn = document.createElement('button');
     soundBtn.className = 'mono';
