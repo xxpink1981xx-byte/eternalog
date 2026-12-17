@@ -7459,9 +7459,11 @@
       openFromLink(chip.getAttribute('data-open'));
     });
     // キーボードで帯の中のボタンに来たら、そのボタンが見える位置まで帯を送る
+    // 指やマウスで押したときもボタンにフォーカスが来るが、そこで帯を送ると押した場所からボタンがずれて開かなくなるので、キーボードのときだけ送る
     track.addEventListener('focusin', (e) => {
       const chip = e.target.closest ? e.target.closest('.chip-item') : null;
-      if (!chip) return;
+      if (!chip || dragging) return;
+      try { if (!chip.matches(':focus-visible')) return; } catch (err) {}
       const vp = document.getElementById('iconMarqueeViewport');
       offset = chip.offsetLeft - 16;
       vel = 0;
@@ -7469,6 +7471,9 @@
       if (vp) vp.scrollLeft = 0;
       setTimeout(() => { if (!dragging) { vel = BASE; kick(); } }, 4000);
     });
+    // 帯の枠そのものは横にスクロールさせない（ブラウザが勝手にずらしても元に戻す）
+    const vpEl = document.getElementById('iconMarqueeViewport');
+    if (vpEl) vpEl.addEventListener('scroll', () => { if (vpEl.scrollLeft !== 0) vpEl.scrollLeft = 0; });
   })();
 
   // 2026年12月12日：パネルが「燈のモニタから広がる」ための位置合わせ。
