@@ -3022,6 +3022,54 @@
 body[data-time-theme="night"] .hero-monitor-shell .first-guide.fg-line{ background:rgba(255,255,255,.08); border-color:rgba(251,113,133,.45); }
 body[data-time-theme="night"] .first-guide.fg-line .fg-sub{ color:#d9e6f5; }
 
+/* --- SIGNAL：一行ティッカー（押すと一覧が開く） --- */
+.activity-box.sig-ticker{ padding:0; gap:0; overflow:hidden; margin:0 12px 8px; }
+.sig-tick{ display:flex; align-items:center; gap:8px; width:100%; min-height:34px; padding:6px 10px; border:none; background:transparent; color:var(--ink); font:inherit; text-align:left; cursor:pointer; }
+.sig-tag{ display:inline-flex; align-items:center; gap:5px; flex:0 0 auto; font-family:'Orbitron',sans-serif; font-size:9px; font-weight:700; letter-spacing:.08em; color:var(--accent-bright, #0284c7); }
+.sig-tag .ok-dot{ animation:sigPulse 1.8s ease-in-out infinite; }
+@keyframes sigPulse{ 0%,100%{ opacity:1; } 50%{ opacity:.35; } }
+.sig-window{ flex:1 1 auto; min-width:0; height:18px; overflow:hidden; position:relative; }
+.sig-cur{ display:flex; align-items:center; gap:7px; height:18px; white-space:nowrap; font-size:11.5px; }
+.sig-cur .activity-dot{ width:6px; height:6px; border-radius:50%; flex-shrink:0; }
+.sig-cur-label{ flex:1 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; color:var(--ink); }
+.sig-cur-date{ flex:0 0 auto; font-family:'Orbitron',sans-serif; font-size:9px; color:var(--ink-soft); }
+.sig-cur.sig-out{ animation:sigOut .24s ease-in forwards; }
+.sig-cur.sig-in{ animation:sigIn .3s ease-out; }
+@keyframes sigOut{ to{ transform:translateY(-100%); opacity:0; } }
+@keyframes sigIn{ from{ transform:translateY(100%); opacity:0; } to{ transform:none; opacity:1; } }
+.sig-caret{ flex:0 0 auto; font-size:10px; color:var(--ink-soft); transition:transform .2s ease; }
+.sig-tick[aria-expanded="true"] .sig-caret{ transform:rotate(180deg); }
+.sig-panel{ padding:2px 10px 6px; border-top:1px solid var(--line); }
+.sig-panel .activity-row{ padding:4px 0 0; }
+.sig-all{ font-size:9.5px; font-weight:700; color:var(--accent); text-decoration:none; }
+#sigPanel .activity-feed{ padding:0 0 2px; max-height:none; overflow:visible; }
+#sigPanel #activityFeed > :nth-child(n+4){ display:flex; }
+#sigPanel #activityFeed > :nth-child(n+7){ display:none; }
+body[data-time-theme="night"] .sig-tick, body[data-time-theme="night"] .sig-cur-label{ color:#eaf2ff; }
+body[data-time-theme="night"] .sig-tag{ color:#7be8ff; }
+body[data-time-theme="night"] .sig-cur-date, body[data-time-theme="night"] .sig-caret{ color:#9fb2cf; }
+body[data-time-theme="night"] .sig-panel{ border-top-color:#22365a; }
+body[data-time-theme="night"] .sig-all{ color:#7be8ff; }
+
+/* --- PR枠：高さは同じまま、ゆっくり光が走り、通信が上下に入れ替わる --- */
+.pr-transmission.pr-line{ position:relative; overflow:hidden; }
+.pr-transmission.pr-line::after{ content:""; position:absolute; top:0; bottom:0; left:-45%; width:38%; pointer-events:none;
+  background:linear-gradient(100deg, transparent 0%, rgba(255,255,255,.75) 50%, transparent 100%); transform:skewX(-18deg);
+  animation:prSweep 6.5s ease-in-out infinite; }
+@keyframes prSweep{ 0%{ left:-45%; } 22%{ left:115%; } 100%{ left:115%; } }
+body[data-time-theme="night"] .pr-transmission.pr-line::after{ background:linear-gradient(100deg, transparent 0%, rgba(123,232,255,.22) 50%, transparent 100%); }
+.pr-line .pr-badge{ position:relative; padding-left:11px; }
+.pr-line .pr-badge::before{ content:""; position:absolute; left:4px; top:50%; width:4px; height:4px; margin-top:-2px; border-radius:50%; background:#0ea5e9; animation:sigPulse 1.6s ease-in-out infinite; }
+.pr-line .pr-line-text.pr-out{ animation:sigOut .26s ease-in forwards; }
+.pr-line .pr-line-text.pr-in{ animation:sigIn .32s ease-out; }
+
+@media (prefers-reduced-motion: reduce){
+  .sig-tag .ok-dot, .pr-line .pr-badge::before{ animation:none; }
+  .sig-cur.sig-out, .sig-cur.sig-in, .pr-line .pr-line-text.pr-out, .pr-line .pr-line-text.pr-in{ animation:none; }
+  .pr-transmission.pr-line::after{ display:none; }
+  .sig-caret{ transition:none; }
+}
+
 </style>
 </head>
 <body>
@@ -3159,6 +3207,24 @@ body[data-time-theme="night"] .first-guide.fg-line .fg-sub{ color:#d9e6f5; }
   </section>
 
   <!-- CONTENTS：大きなカード2枚と、横に流れる帯 -->
+  <!-- SIGNAL：最新の更新を一行で流す。押すと一覧が開く（一覧の中身は本番と同じ仕組みで受信する） -->
+  <section class="activity-box sig-ticker" id="sigTicker" aria-label="最新の活動">
+    <button type="button" class="sig-tick" id="sigTickBtn" aria-expanded="false" aria-controls="sigPanel">
+      <span class="sig-tag mono"><span class="ok-dot"></span>SIGNAL</span>
+      <span class="sig-window"><span class="sig-cur" id="sigCur"><span class="sig-cur-label">受信しています…</span></span></span>
+      <span class="sig-caret" aria-hidden="true">▾</span>
+    </button>
+    <div class="sig-panel" id="sigPanel" hidden>
+      <div class="activity-row">
+        <span class="activity-status mono"><span id="earthSignalClock">EARTH SIGNAL // --:--:--</span></span>
+        <a class="sig-all mono" href="/archive/" data-panel="ARCHIVE">ARCHIVE ▸</a>
+      </div>
+      <div id="activityFeed" class="activity-feed">
+        <div class="reader-placeholder mono" style="padding:14px;">燈たちの最新の活動を受信しています。</div>
+      </div>
+    </div>
+  </section>
+
   <section class="section-block" id="archiveSection" aria-label="コンテンツ">
     <div class="section-head">
       <h2 class="section-code">// CONTENTS</h2><span class="section-dots" aria-hidden="true"></span>
@@ -3188,17 +3254,6 @@ body[data-time-theme="night"] .first-guide.fg-line .fg-sub{ color:#d9e6f5; }
           <button type="button" class="chip-item" data-open="QUESTION" data-noise="tomori" aria-hidden="true" tabindex="-1"><span class="chip-icon">❓</span><span>今日の問い</span><span class="chip-tag">QUESTION</span></button>
         </div>
       </div>
-    </div>
-  </section>
-
-  <!-- ACTIVITY：燈たちの最新の活動 -->
-  <section class="activity-box" aria-label="最新の活動">
-    <div class="activity-row">
-      <h2 class="mono activity-code">// SIGNAL</h2>
-      <span class="activity-status mono"><span class="ok-dot"></span><span id="earthSignalClock">EARTH SIGNAL // --:--:--</span></span>
-    </div>
-    <div id="activityFeed" class="activity-feed">
-      <div class="reader-placeholder mono" style="padding:14px;">燈たちの最新の活動を受信しています。これまでのすべての記録は <a href="/archive/" data-panel="ARCHIVE" style="color:var(--accent);">アーカイブ</a> から読めます。</div>
     </div>
   </section>
 
@@ -11644,6 +11699,57 @@ body[data-time-theme="night"] .first-guide.fg-line .fg-sub{ color:#d9e6f5; }
       }).observe(speedPill, { childList: true, characterData: true, subtree: true });
     }
 
+
+    // ----- SIGNAL：最新の更新を一行で流す（中身は #activityFeed に本番の仕組みで届くものを使う） -----
+    (function initSignalTicker(){
+      const btn = $('sigTickBtn'), panel = $('sigPanel'), cur = $('sigCur'), feed = $('activityFeed');
+      if (!btn || !panel || !cur || !feed) return;
+      let items = [], idx = 0, timer = null;
+      function esc(t){ return String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]); }
+      function draw(){
+        const it = items[idx]; if (!it) return;
+        cur.innerHTML = '<span class="activity-dot" style="background:' + it.color + ';"></span>' +
+          '<span class="sig-cur-label">' + esc(it.label) + '</span><span class="sig-cur-date mono">' + esc(it.date) + '</span>';
+      }
+      function show(next){
+        if (!items.length) return;
+        if (!next || reduceMotion) { draw(); return; }
+        cur.classList.remove('sig-in'); cur.classList.add('sig-out');
+        setTimeout(() => { draw(); cur.classList.remove('sig-out'); void cur.offsetWidth; cur.classList.add('sig-in'); }, 240);
+      }
+      function read(){
+        const rows = [...feed.querySelectorAll('.activity-item')];
+        if (!rows.length) {
+          const ph = feed.querySelector('.reader-placeholder');
+          if (ph && /失敗|ありません/.test(ph.textContent)) cur.innerHTML = '<span class="sig-cur-label">' + esc(ph.textContent.replace(/^\/\/\s*/, '')) + '</span>';
+          return;
+        }
+        items = rows.slice(0, 5).map((r) => {
+          const dot = r.querySelector('.activity-dot');
+          return {
+            label: (r.querySelector('.activity-label') || r).textContent.trim(),
+            date: (r.querySelector('.activity-date') || {}).textContent || '',
+            color: dot ? dot.style.background : 'var(--accent)'
+          };
+        });
+        idx = 0; show(false);
+        if (!timer && !reduceMotion && items.length > 1) timer = setInterval(() => {
+          if (document.hidden || btn.getAttribute('aria-expanded') === 'true') return;
+          const r = btn.getBoundingClientRect();
+          if (r.bottom < 0 || r.top > window.innerHeight) return;
+          idx = (idx + 1) % items.length; show(true);
+        }, 4000);
+      }
+      new MutationObserver(read).observe(feed, { childList: true });
+      read();
+      btn.addEventListener('click', () => {
+        const open = btn.getAttribute('aria-expanded') !== 'true';
+        btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+        panel.hidden = !open;
+        try { playTone(open ? 760 : 560, 0.04, 'sine', 0.022); } catch (e) {}
+      });
+    })();
+
     // ----- PR枠（本物の行き先だけ。アフィリエイトのリンクは本番と同じものを使う） -----
     const PR_SLOTS = [
       { title: 'Audible', desc: '耳が空いていれば、作業しながらでも。', cta: '詳細を見る', url: () => (window.eternalogAudibleUrl ? window.eternalogAudibleUrl() : '') },
@@ -11652,7 +11758,17 @@ body[data-time-theme="night"] .first-guide.fg-line .fg-sub{ color:#d9e6f5; }
     ];
     let prIdx = 0;
     const prCard = $('prCard'), prCta = $('prCtaBtn');
-    function renderPr(){
+    function renderPr(animate){
+      const box = prCard && prCard.querySelector('.pr-line-text');
+      if (animate && box && !reduceMotion) {
+        // 文字を上へ送り出してから、次の通信を下から入れる
+        box.classList.remove('pr-in'); box.classList.add('pr-out');
+        setTimeout(() => { fillPr(); box.classList.remove('pr-out'); void box.offsetWidth; box.classList.add('pr-in'); }, 260);
+        return;
+      }
+      fillPr();
+    }
+    function fillPr(){
       const s = PR_SLOTS[prIdx];
       const t = $('prTitle'), d = $('prDesc');
       if (t) t.textContent = s.title;
@@ -11666,7 +11782,7 @@ body[data-time-theme="night"] .first-guide.fg-line .fg-sub{ color:#d9e6f5; }
     }
     if (prCard && prCta) {
       renderPr();
-      $('prNextBtn').addEventListener('click', () => { prIdx = (prIdx + 1) % PR_SLOTS.length; renderPr(); playTone(720, 0.04, 'sine', 0.025); haptic(6); });
+      $('prNextBtn').addEventListener('click', () => { prIdx = (prIdx + 1) % PR_SLOTS.length; renderPr(true); playTone(720, 0.04, 'sine', 0.025); haptic(6); });
       prCta.addEventListener('click', (e) => {
         playSwitchClick(false, 580); haptic(10);
         const s = PR_SLOTS[prIdx];
@@ -11675,13 +11791,13 @@ body[data-time-theme="night"] .first-guide.fg-line .fg-sub{ color:#d9e6f5; }
       });
       $('prCloseBtn').addEventListener('click', () => { prCard.classList.add('is-closed'); $('prReopenWrap').classList.add('show'); playCloseClick(); });
       $('prReopenBtn').addEventListener('click', () => { prCard.classList.remove('is-closed'); $('prReopenWrap').classList.remove('show'); playTone(620, 0.05, 'sine', 0.025); });
-      // 15秒ごとに次の通信へ（閉じている間・画面にないときは送らない）
-      setInterval(() => {
+      // 8秒ごとに次の通信へ（閉じている間・画面にないとき・動きを減らす設定のときは送らない）
+      if (!reduceMotion) setInterval(() => {
         if (document.hidden || prCard.classList.contains('is-closed')) return;
         const r = prCard.getBoundingClientRect();
         if (r.bottom < 0 || r.top > window.innerHeight) return;
-        prIdx = (prIdx + 1) % PR_SLOTS.length; renderPr();
-      }, 15000);
+        prIdx = (prIdx + 1) % PR_SLOTS.length; renderPr(true);
+      }, 8000);
     }
 
     // ----- 読み物のシート：全画面の切り替え・読んだ位置のバー・閉じる音 -----
