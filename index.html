@@ -1405,9 +1405,240 @@
   .reader-mini-monitor.char-icon video{ visibility:hidden; }
   .reader-mini-monitor.has-avatar{ background:#cfe3ea url('bg-tomori-room.jpg?v=20261127a') 70% 30%/260% auto no-repeat; }
   .reader-mini-monitor .tomori-avatar{ top:-74%; left:50%; height:330%; transform:translateX(-50%); cursor:default; }
+
+  /* ===== 時間帯の色（2026年12月18日：見本「いいとこ取り統合プレビュー」から取り込み） =====
+     body の data-time-theme（morning / day / sunset / night）で、ページの地の色とうすいドット模様を変える。
+     AUTO は端末の時計で決める（5〜10時 朝・11〜16時 昼・17〜19時 夕・それ以外 夜）。
+     夜は、トップページで直接見える部分だけを暗くする。読み物のパネル・メニュー・ヨミの鑑定画面は今までどおり明るいまま。
+     文字の色の変数（--ink など）は変えない（明るいカードの中の文字が読めなくならないように）。 */
+  :root{ --dot-color:rgba(0,90,200,.05); --tt-glow-a:rgba(0,184,212,.10); --tt-glow-b:rgba(124,58,237,.08); }
+  body[data-time-theme="morning"]{ --bg:#eef7ff; --dot-color:rgba(0,184,212,.09); --tt-glow-a:rgba(255,201,40,.14); --tt-glow-b:rgba(0,184,212,.10); }
+  body[data-time-theme="day"]{ --bg:#f0f5fb; --dot-color:rgba(0,90,200,.065); }
+  body[data-time-theme="sunset"]{ --bg:#fff1ec; --dot-color:rgba(225,29,72,.08); --tt-glow-a:rgba(255,120,60,.14); --tt-glow-b:rgba(225,29,72,.09); }
+  body[data-time-theme="night"]{ --bg:#0e1729; --dot-color:rgba(95,212,255,.085); --tt-glow-a:rgba(0,184,212,.10); --tt-glow-b:rgba(124,58,237,.12); }
+  body[data-time-theme]{
+    background:
+      radial-gradient(circle at 18% 12%, var(--tt-glow-a), transparent 36%),
+      radial-gradient(circle at 82% 8%, var(--tt-glow-b), transparent 38%),
+      var(--bg);
+    transition:background-color .3s ease;
+  }
+  body[data-time-theme] .device{
+    background-color:var(--bg);
+    background-image:radial-gradient(var(--dot-color) 1.2px, transparent 1.2px);
+    background-size:12px 12px;
+    background-attachment:local;
+    transition:background-color .3s ease;
+  }
+  /* モニタのまわりの白い帯は、地の色が見えるよう透明にする */
+  body[data-time-theme] .hero{ background:transparent; }
+
+  /* 色の切り替え（フッターの上の小さなボタン列） */
+  .time-theme-row{ display:flex; align-items:center; justify-content:center; gap:6px; margin:0 0 14px; flex-wrap:wrap; }
+  .time-theme-label{ font-size:9px; letter-spacing:1px; color:var(--ink-soft); }
+  .time-pills{ display:inline-flex; gap:3px; padding:2px; border-radius:9px; border:1px solid var(--line); background:rgba(255,255,255,.7); }
+  .time-btn{ appearance:none; border:1px solid transparent; background:transparent; color:var(--ink-soft); font:700 10px 'Noto Sans JP',sans-serif; padding:4px 8px; min-height:28px; border-radius:7px; cursor:pointer; transition:background .14s ease, color .14s ease; }
+  .time-btn[aria-pressed="true"]{ background:#fff; color:var(--accent); border-color:rgba(0,90,200,.28); box-shadow:0 1px 4px rgba(0,60,140,.08); }
+  .time-btn:focus-visible{ outline:2px solid var(--accent); outline-offset:1px; }
+
+  /* --- 夜：トップページの見える部分を暗くする --- */
+  body[data-time-theme="night"] header{ background:rgba(15,27,48,.92); border-bottom-color:#273b61; }
+  body[data-time-theme="night"] .brand-name{ color:#eaf2ff; }
+  body[data-time-theme="night"] .brand-mark::after{ background:#0f1b30; }
+  body[data-time-theme="night"] .burger i{ background:#eaf2ff; }
+  body[data-time-theme="night"] .sys-ticker{ color:#9fb2cf; }
+  body[data-time-theme="night"] .sys-ticker #sysSignal,
+  body[data-time-theme="night"] .sys-ticker #sysClock{ color:#7be8ff; }
+  body[data-time-theme="night"] .hero-monitor-shell{
+    background:linear-gradient(180deg,#14273f 0%,#0f1e36 100%);
+    box-shadow:0 0 0 1px rgba(95,212,255,.28) inset, 0 8px 20px rgba(0,0,0,.35);
+  }
+  body[data-time-theme="night"] .hero-label-bar .l,
+  body[data-time-theme="night"] .hero-label-bar .r{ color:#7be8ff; }
+  body[data-time-theme="night"] .hero-monitor-shell.yomi-mode .hero-label-bar .l,
+  body[data-time-theme="night"] .hero-monitor-shell.yomi-mode .hero-label-bar .r{ color:#b9a2ff; }
+  body[data-time-theme="night"] .hero-bezel-led-row{ color:rgba(168,214,240,.65); }
+  body[data-time-theme="night"] .hero-textbox{ background:linear-gradient(180deg, rgba(22,40,68,.96), rgba(15,30,54,.94)); border-top-color:rgba(95,212,255,.3); }
+  body[data-time-theme="night"] .hero-textbox-body{ color:#eef6ff; }
+  body[data-time-theme="night"] .hero-textbox-body .cmd-line{ color:#7be8ff; }
+  body[data-time-theme="night"] .hero-textbox-tag{ color:#7be8ff; }
+  body[data-time-theme="night"] .hero-monitor-shell.yomi-mode .hero-textbox-tag{ color:#b9a2ff; }
+  body[data-time-theme="night"] .voice-toggle{ color:#7be8ff; }
+  body[data-time-theme="night"] .chstrip{ background:rgba(11,24,44,.85); border-color:rgba(95,212,255,.22); box-shadow:0 4px 14px rgba(0,0,0,.3); }
+  body[data-time-theme="night"] .chstrip-btn.on{ background:rgba(123,232,255,.12); }
+  body[data-time-theme="night"] .chstrip-no{ color:#9fb2cf; }
+  body[data-time-theme="night"] .chstrip-name{ color:color-mix(in srgb, var(--chc) 62%, #fff); }
+  body[data-time-theme="night"] .sec-label{ color:#7be8ff; }
+  body[data-time-theme="night"] .sec-label::before{ background:#7be8ff; }
+  body[data-time-theme="night"] .activity-item{ border-bottom-color:#22365a; }
+  body[data-time-theme="night"] .activity-label{ color:#eaf2ff; }
+  body[data-time-theme="night"] .activity-date{ color:#9fb2cf; }
+  body[data-time-theme="night"] .activity-feed a{ color:#7be8ff !important; }
+  body[data-time-theme="night"] .site-about{ background:#172542; border-color:#273b61; color:#eaf2ff; }
+  body[data-time-theme="night"] .site-about a{ color:#7be8ff; }
+  body[data-time-theme="night"] .site-about .site-about-note{ color:#9fb2cf; }
+  body[data-time-theme="night"] .foot-links{ color:#9fb2cf; }
+  body[data-time-theme="night"] .ai-disclaimer,
+  body[data-time-theme="night"] .foot-note{ color:#8496b3; }
+  body[data-time-theme="night"] .time-theme-label{ color:#9fb2cf; }
+  body[data-time-theme="night"] .time-pills{ background:#14233f; border-color:#2a416b; }
+  body[data-time-theme="night"] .time-btn{ color:#9fb2cf; }
+  body[data-time-theme="night"] .time-btn[aria-pressed="true"]{ background:#1e345c; color:#7be8ff; border-color:rgba(123,232,255,.38); }
+  /* モニタの下に出るヨミ・ラジオの操作欄と初めての人向けの案内は、中の文字が濃い色のままなので、夜は明るいカードとして見せる */
+  body[data-time-theme="night"] #yomiControlPanel{ background:#f3eeff !important; color:#0a1420; }
+  body[data-time-theme="night"] #radioControlPanel{ background:#fff1f4 !important; color:#0a1420; }
+  body[data-time-theme="night"] .first-guide{ background:#fdf2f7; }
+
+  /* ===== CONTENTS（2026年12月18日：ARCHIVEのカード列と置き換え） =====
+     大きなカード2枚（ラジオ・ヨミの鑑定）を固定し、その下に、ほかの読み物を小さなボタンで横に流す。
+     横の帯は指で横に払うと速くなり、少しずつ元の速さに戻る。押すと燈のパネルで開く。 */
+  .contents-block{ padding:0 16px 10px; }
+  .featured-grid{ display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:8px; }
+  .feat-card{
+    position:relative; overflow:visible; appearance:none; font:inherit; color:inherit;
+    border-radius:14px; padding:10px 10px 9px; border:1.5px solid transparent; text-align:left; cursor:pointer;
+    display:flex; flex-direction:column; justify-content:space-between; min-height:104px;
+    box-shadow:4px 4px 0 rgba(10,30,70,.08);
+    transition:transform .12s cubic-bezier(.2,.8,.2,1), box-shadow .12s ease;
+  }
+  .feat-card:active{ transform:translate(2px,2px); box-shadow:1px 1px 0 rgba(10,30,70,.08); }
+  .feat-card:focus-visible{ outline:2px solid var(--accent); outline-offset:2px; }
+  .feat-card.radio{ background:linear-gradient(145deg,#fff1f5 0%,#ffe4ec 100%); border-color:rgba(225,29,72,.42); }
+  .feat-card.yomi{ background:linear-gradient(145deg,#f6f2ff 0%,#ebe2ff 100%); border-color:rgba(124,58,237,.42); }
+  .feat-top{ display:flex; align-items:center; justify-content:space-between; gap:4px; margin-bottom:5px; }
+  .feat-badge{ font-size:9px; font-weight:700; padding:2px 7px; border-radius:999px; color:#fff; letter-spacing:.03em; }
+  .feat-card.radio .feat-badge{ background:var(--c-rururu); }
+  .feat-card.yomi .feat-badge{ background:var(--c-yomi); }
+  .feat-icon{ width:26px; height:26px; border-radius:8px; object-fit:cover; display:block; border:1.5px solid #fff; box-shadow:0 1px 3px rgba(10,30,70,.15); }
+  .feat-title{ font-size:13.5px; font-weight:700; color:#0a1420; line-height:1.25; margin-bottom:3px; }
+  .feat-desc{ font-size:10.5px; color:#4a5568; line-height:1.4; }
+  .feat-cta{ margin-top:6px; font-size:10.5px; font-weight:700; }
+  .feat-card.radio .feat-cta{ color:var(--c-rururu); }
+  .feat-card.yomi .feat-cta{ color:var(--c-yomi); }
+  .pop-sticker{
+    position:absolute; top:-6px; right:8px; z-index:2; pointer-events:none;
+    font-family:'Orbitron',sans-serif; font-size:7.5px; font-weight:800; letter-spacing:.08em;
+    padding:2px 6px; border-radius:6px; transform:rotate(6deg);
+    background:#ffc928; color:#111827; border:1.5px solid #111827; box-shadow:2px 2px 0 rgba(17,24,39,.18);
+  }
+  .pop-sticker.pink{ background:#ff4d8d; color:#fff; border-color:#fff; transform:rotate(-5deg); }
+
+  .marquee-wrap{
+    position:relative; border-radius:12px; border:1px solid var(--line); background:var(--panel);
+    padding:6px 0; overflow:hidden; touch-action:pan-y; cursor:grab;
+    box-shadow:2px 2px 0 rgba(10,30,70,.05);
+    --mq-fade:var(--panel);
+  }
+  .marquee-wrap.is-dragging{ cursor:grabbing; border-color:var(--accent); }
+  .marquee-wrap::before, .marquee-wrap::after{ content:''; position:absolute; top:0; bottom:0; width:22px; z-index:3; pointer-events:none; }
+  .marquee-wrap::before{ left:0; background:linear-gradient(90deg, var(--mq-fade) 0%, transparent 100%); }
+  .marquee-wrap::after{ right:0; background:linear-gradient(270deg, var(--mq-fade) 0%, transparent 100%); }
+  .marquee-meta{ display:flex; align-items:center; justify-content:space-between; padding:0 10px 5px; font-size:9.5px; color:var(--ink-soft); }
+  .marquee-speed-pill{ font-family:'Orbitron',sans-serif; font-size:8.5px; font-weight:700; color:var(--accent); background:rgba(0,90,200,.08); padding:1px 6px; border-radius:999px; transition:background .15s ease, color .15s ease; }
+  .marquee-speed-pill.boost{ background:linear-gradient(90deg,var(--c-tomori),var(--accent)); color:#fff; }
+  .marquee-viewport{ overflow:hidden; width:100%; user-select:none; -webkit-user-select:none; }
+  .marquee-track{ display:flex; align-items:center; gap:8px; width:max-content; padding:2px 8px; will-change:transform; }
+  .chip-item{
+    position:relative; flex-shrink:0; appearance:none; display:inline-flex; align-items:center; gap:6px;
+    height:36px; padding:0 12px; border-radius:999px; border:1px solid var(--line);
+    background:linear-gradient(180deg, rgba(255,255,255,.95), rgba(242,247,255,.92));
+    color:#0a1420; font:700 11.5px 'Noto Sans JP',sans-serif; cursor:pointer; white-space:nowrap;
+    box-shadow:0 2px 6px rgba(10,30,70,.05); transition:transform .1s ease, border-color .15s ease;
+    -webkit-user-drag:none;
+  }
+  .chip-item:active{ transform:scale(.94); border-color:var(--accent); }
+  .chip-item:focus-visible{ outline:2px solid var(--accent); outline-offset:1px; }
+  .chip-dot{ width:8px; height:8px; border-radius:50%; background:var(--chc, var(--accent)); flex:none; }
+  .chip-tag{ font-family:'Orbitron',sans-serif; font-size:7.5px; font-weight:700; color:var(--accent-bright); opacity:.85; letter-spacing:.04em; }
+  body[data-time-theme="night"] .marquee-wrap{ background:#14233f; border-color:#2a416b; --mq-fade:#14233f; }
+  body[data-time-theme="night"] .marquee-meta{ color:#9fb2cf; }
+  body[data-time-theme="night"] .marquee-speed-pill{ color:#7be8ff; background:rgba(123,232,255,.14); }
+  body[data-time-theme="night"] .chip-item{ background:linear-gradient(180deg,#1d3154,#152542); color:#eaf2ff; border-color:#2f4773; }
+  body[data-time-theme="night"] .chip-tag{ color:#7be8ff; }
+  @media (prefers-reduced-motion: reduce){
+    .feat-card, .chip-item{ transition:none; }
+  }
+  .chip-icon{ font-size:14px; line-height:1; }
+  .feat-title, .feat-desc, .feat-cta{ display:block; }
+  /* ===== 段階1：見本「ポップ白サイバー」のヘッダーと画面の質感（2026年12月18日） =====
+     朝・昼・夕は白い帯に水色の線、夜は今の紺色のまま（文字の色だけ合わせる）。
+     モニターの中の質感は、どの時間帯でも同じ（画面そのものの見え方なので）。 */
+  header{
+    min-height:64px; padding:10px 14px;
+    background:rgba(255,255,255,.95);
+    border-bottom:1.5px solid #b8eef6;
+    box-shadow:0 4px 12px rgba(150,168,196,.18);
+  }
+  #hudOpenBtn{ width:40px; height:40px; border-radius:13px; background:#fff; border:1.5px solid #b8eef6; }
+  .brand{ gap:9px; min-width:0; }
+  .brand-text{ display:flex; flex-direction:column; gap:3px; min-width:0; }
+  .brand-name{ font-size:16px; line-height:1.05; letter-spacing:1.2px; color:#26335c; }
+  .brand-name .brand-log{ color:#00788c; }
+  .brand-sub{ font-size:6.8px; font-weight:600; letter-spacing:.1em; color:#4a5d68; white-space:nowrap; }
+  .header-right{ flex-direction:column; align-items:flex-end; gap:4px; }
+  .header-right .sys-ticker{ order:2; }
+  .onair-pill{
+    display:inline-flex; align-items:center; gap:5px;
+    padding:4px 9px 4px 8px; border-radius:999px;
+    background:#fff0f8; border:1.5px solid #ffc2e2; color:#c4006b;
+    font-size:9px; font-weight:700; letter-spacing:.1em; line-height:1; white-space:nowrap;
+  }
+  .onair-dot{ width:7px; height:7px; border-radius:50%; background:#ff4fa0; animation:onairBlink 1.4s linear infinite; }
+  @keyframes onairBlink{ 0%,50%{ opacity:1; } 50.01%,100%{ opacity:.18; } }
+  @media (max-width:400px){ .sys-ticker #sysNodes{ display:none; } }
+
+  body[data-time-theme="night"] header{ box-shadow:0 4px 14px rgba(0,0,0,.32); }
+  body[data-time-theme="night"] #hudOpenBtn{ background:#14233f; border-color:#2f4773; }
+  body[data-time-theme="night"] .brand-name .brand-log{ color:#7be8ff; }
+  body[data-time-theme="night"] .brand-sub{ color:#9fb2cf; }
+  body[data-time-theme="night"] .onair-pill{ background:rgba(255,79,160,.14); border-color:rgba(255,130,190,.5); color:#ffa6d2; }
+
+  /* モニターの画面：内側の影と白い縁、走査線、ななめの反射、右下のチャンネル表示 */
+  .pop-screen-fx{
+    position:absolute; inset:0; z-index:5; pointer-events:none; overflow:hidden; border-radius:12px;
+    box-shadow:inset 0 0 18px rgba(0,90,120,.28), inset 0 0 0 1px rgba(255,255,255,.55);
+  }
+  .psf-scan{ position:absolute; inset:0; background:repeating-linear-gradient(180deg, rgba(255,255,255,.11) 0 1px, rgba(0,0,0,0) 1px 3px); }
+  .psf-gloss{
+    position:absolute; left:-20%; top:-60%; width:75%; height:120%; transform:rotate(-18deg);
+    background:linear-gradient(180deg, rgba(255,255,255,.22), rgba(255,255,255,0));
+  }
+  .psf-label{
+    position:absolute; right:10px; bottom:8px;
+    font-size:8px; font-weight:700; letter-spacing:.12em; color:rgba(255,255,255,.9);
+    text-shadow:0 0 4px rgba(0,120,140,.6);
+  }
+  /* 燈のモニターだけ、角の印を白く細く、上から下へ流れる線を白い光の線にする（読み物の小さなモニターは今までどおり） */
+  .hero-video-frame > .mon-hud .mon-corner{
+    width:12px; height:12px; border-color:rgba(255,255,255,.85);
+    filter:drop-shadow(0 0 2px rgba(0,120,140,.55));
+  }
+  .hero-video-frame > .mon-hud .mon-sweep{
+    height:28px; top:-28px;
+    background:linear-gradient(180deg, rgba(255,255,255,0), rgba(255,255,255,.24), rgba(255,255,255,0));
+    animation-duration:4.5s;
+  }
+  @media (prefers-reduced-motion: reduce){
+    .hero-video-frame > .mon-hud .mon-sweep{ animation:none; display:none; }
+    .onair-dot{ animation:none; }
+  }
 </style>
 </head>
 <body class="scan">
+<script>
+  // 2026年12月18日：時間帯の色。描画の前に決めて、白から色が変わるちらつきを防ぐ
+  (function(){
+    var mode = 'auto';
+    try { var s = localStorage.getItem('eternalog_time_theme'); if (/^(auto|morning|day|sunset|night)$/.test(s || '')) mode = s; } catch (e) {}
+    var eff = mode;
+    if (mode === 'auto') {
+      var h = new Date().getHours();
+      eff = (h >= 5 && h <= 10) ? 'morning' : (h >= 11 && h <= 16) ? 'day' : (h >= 17 && h <= 19) ? 'sunset' : 'night';
+    }
+    document.body.setAttribute('data-time-theme', eff);
+    document.body.setAttribute('data-time-mode', mode);
+  })();
+</script>
 
 <div class="device">
 
@@ -1419,7 +1650,10 @@
     <button type="button" class="icon-btn" id="hudOpenBtn" onclick="openDrawer()" aria-label="メニューを開く" aria-haspopup="dialog" aria-expanded="false" aria-controls="hudMenuOverlay"><span class="burger" aria-hidden="true"><i></i><i></i><i></i></span></button>
     <div class="brand">
       <div class="brand-mark"></div>
-      <h1 class="brand-name mono">ETERNALOG</h1>
+      <div class="brand-text">
+        <h1 class="brand-name mono">ETERNA<span class="brand-log">LOG</span></h1>
+        <span class="brand-sub mono" aria-hidden="true">AI OBSERVATION CONSOLE</span>
+      </div>
     </div>
     <div class="header-right">
       <div class="sys-ticker mono">
@@ -1427,7 +1661,7 @@
         <span id="sysNodes">N:128</span>
         <span id="sysClock">--:--:--</span>
       </div>
-      <div class="icon-btn"><div class="live-dot"></div></div>
+      <span class="onair-pill mono" role="img" aria-label="配信中"><i class="onair-dot" aria-hidden="true"></i>ON AIR</span>
     </div>
   </header>
 
@@ -1483,6 +1717,13 @@
 
       <!-- ガラス反射 -->
       <div class="screen-glass"></div>
+
+      <!-- 画面の質感（2026年12月18日：見本「ポップ白サイバー」から取り込み）：走査線・内側の影・ななめの反射・チャンネル表示 -->
+      <div class="pop-screen-fx" aria-hidden="true">
+        <div class="psf-scan"></div>
+        <div class="psf-gloss"></div>
+        <span class="psf-label mono" id="heroFeedLabel">OBS_FEED // CH_01</span>
+      </div>
 
       <!-- 試験実装：モニター内メニュー（cmdウィンドウ風。浮遊ターミナルとは別枠の常駐ナビ）
            タップすると左半分・縦いっぱいに拡大し、SIGNAL最新記事をタイピング表示する -->
@@ -1553,63 +1794,60 @@
     <div class="reader-placeholder mono" style="padding:14px;">燈たちの最新の活動を受信しています。これまでのすべての記録は <a href="/archive/" data-panel="ARCHIVE" style="color:var(--accent);">アーカイブ</a> から読めます。</div>
   </div>
 
-  <!-- FEATURE CARDS -->
-  <h2 class="sec-label mono" id="archiveSection">// ARCHIVE</h2>
-  <div class="cardrow-viewport" id="cardrowViewport">
-    <div class="cardrow" id="cardrowTrack">
-      <!-- 2026年10月21日：ヨミの占いの入口が奥まっていたため、先頭にカードを追加（4枚×2セットになり、ループ距離の実測も正しく働く） -->
-      <div class="fcard yomi" onclick="openYomiCard()">
-        <span class="hud-mini"></span>
-        <div class="thumb"><img src="archive-yomi.jpg" alt="観月ヨミのAI占い" onerror="this.style.display='none'"><span class="fprice">1回<span data-yomi-price>100円</span></span></div>
-        <div class="flabel mono">AI占い</div>
-        <div class="ftext">ヨミの本格鑑定</div>
+  <!-- CONTENTS（2026年12月18日：ARCHIVEのカード列と置き換え。見本「いいとこ取り統合プレビュー」から取り込み）
+       大きなカード2枚（ラジオ・ヨミの鑑定）を固定し、その下に、ほかの読み物を横に流す。
+       id="archiveSection" は、ACTIVITYの「アーカイブ」リンクの飛び先としてそのまま残す。 -->
+  <h2 class="sec-label mono" id="archiveSection">// CONTENTS</h2>
+  <section class="contents-block" aria-label="コンテンツ">
+    <div class="featured-grid">
+      <button type="button" class="feat-card radio" data-open="RURURU">
+        <span class="pop-sticker pink" aria-hidden="true">POP!</span>
+        <span class="feat-top">
+          <span class="feat-badge">RADIO</span>
+          <img class="feat-icon" src="char-rururu.png" alt="" onerror="this.style.visibility='hidden'">
+        </span>
+        <span class="feat-title">ETERNARADIO<br>ルルルさまの暇つぶし</span>
+        <span class="feat-desc">ルルルとニャモが、届いたお便りを肴に喋るラジオ番組。</span>
+        <span class="feat-cta">放送を聴く →</span>
+      </button>
+      <button type="button" class="feat-card yomi" data-open="YOMI_CARD">
+        <span class="pop-sticker" aria-hidden="true">PICK!</span>
+        <span class="feat-top">
+          <span class="feat-badge feat-price">1回<span data-yomi-price>100円</span></span>
+          <img class="feat-icon" src="char-yomi.png" alt="" onerror="this.style.visibility='hidden'">
+        </span>
+        <span class="feat-title">観月ヨミのAI占い<br>ヨミの本格鑑定</span>
+        <span class="feat-desc">西洋占星術・四柱推命・九星気学の本格鑑定。</span>
+        <span class="feat-cta">鑑定をひらく →</span>
+      </button>
+    </div>
+
+    <div class="marquee-wrap" id="iconMarqueeWrap">
+      <div class="marquee-meta">
+        <span>横に払うと速くなります・押すと開きます</span>
+        <span class="marquee-speed-pill" id="marqueeSpeedPill" aria-hidden="true">1.0x</span>
       </div>
-      <div class="fcard log" onclick="stub('LATEST LOG')">
-        <span class="hud-mini"></span>
-        <div class="thumb"><img src="archive-latestlog.jpg" alt="LATEST LOG" onerror="this.style.display='none'"></div>
-        <div class="flabel mono">LATEST LOG</div>
-        <div class="ftext">燈×ニャモの雑談</div>
-      </div>
-      <!-- 2026年10月：TODAY（今日は何の日）は、ラジオの冒頭の雑談の題材に統合したため、ラジオのカードに差し替えた -->
-      <div class="fcard day" onclick="stub('RURURU')">
-        <span class="hud-mini"></span>
-        <div class="thumb"><img src="eternaradio-booth.jpg" alt="ETERNARADIO" onerror="this.style.display='none'"></div>
-        <div class="flabel mono">ETERNARADIO</div>
-        <div class="ftext">ルルルさまの暇つぶし</div>
-      </div>
-      <div class="fcard snd" onclick="stub('SOUND')">
-        <span class="hud-mini"></span>
-        <div class="thumb"><img src="archive-sound.jpg" alt="SOUND" onerror="this.style.display='none'"></div>
-        <div class="flabel mono">SOUND</div>
-        <div class="ftext">燈の楽曲 RESONANCE</div>
-      </div>
-      <!-- 無限ループ用に、同じ4枚をもう1セット複製 -->
-      <div class="fcard yomi" onclick="openYomiCard()" aria-hidden="true">
-        <span class="hud-mini"></span>
-        <div class="thumb"><img src="archive-yomi.jpg" alt="" onerror="this.style.display='none'"><span class="fprice">1回<span data-yomi-price>100円</span></span></div>
-        <div class="flabel mono">AI占い</div>
-        <div class="ftext">ヨミの本格鑑定</div>
-      </div>
-      <div class="fcard log" onclick="stub('LATEST LOG')" aria-hidden="true">
-        <span class="hud-mini"></span>
-        <div class="thumb"><img src="archive-latestlog.jpg" alt="" onerror="this.style.display='none'"></div>
-        <div class="flabel mono">LATEST LOG</div>
-        <div class="ftext">燈×ニャモの雑談</div>
-      </div>
-      <div class="fcard day" onclick="stub('RURURU')" aria-hidden="true">
-        <span class="hud-mini"></span>
-        <div class="thumb"><img src="eternaradio-booth.jpg" alt="" onerror="this.style.display='none'"></div>
-        <div class="flabel mono">ETERNARADIO</div>
-        <div class="ftext">ルルルさまの暇つぶし</div>
-      </div>
-      <div class="fcard snd" onclick="stub('SOUND')" aria-hidden="true">
-        <span class="hud-mini"></span>
-        <div class="thumb"><img src="archive-sound.jpg" alt="" onerror="this.style.display='none'"></div>
-        <div class="flabel mono">SOUND</div>
-        <div class="ftext">燈の楽曲 RESONANCE</div>
+      <div class="marquee-viewport" id="iconMarqueeViewport">
+        <div class="marquee-track" id="iconMarqueeTrack">
+          <button type="button" class="chip-item" data-open="LATEST LOG"><span class="chip-icon" aria-hidden="true">💬</span><span data-latest-log-label>燈×ニャモの雑談</span><span class="chip-tag">LOGS</span></button>
+          <button type="button" class="chip-item" data-open="SHATLAB"><span class="chip-icon" aria-hidden="true">🧪</span><span>シャトの開発室</span><span class="chip-tag">SHAT LAB</span></button>
+          <button type="button" class="chip-item" data-open="ESSAY"><span class="chip-icon" aria-hidden="true">📝</span><span>燈の週刊エッセイ</span><span class="chip-tag">ESSAY</span></button>
+          <button type="button" class="chip-item" data-open="SOUND"><span class="chip-icon" aria-hidden="true">🎵</span><span>燈の楽曲 RESONANCE</span><span class="chip-tag">SOUND</span></button>
+          <button type="button" class="chip-item" data-open="MEETING"><span class="chip-icon" aria-hidden="true">🗂</span><span>会議室</span><span class="chip-tag">MEETING</span></button>
+          <button type="button" class="chip-item" data-open="CHARACTERS"><span class="chip-icon" aria-hidden="true">✨</span><span>キャラクター</span><span class="chip-tag">CAST</span></button>
+          <button type="button" class="chip-item" data-open="QUESTION"><span class="chip-icon" aria-hidden="true">❓</span><span>今日の問い</span><span class="chip-tag">QUESTION</span></button>
+          <!-- 途切れずに流すための複製（読み上げ・Tabでは飛ばす） -->
+          <button type="button" class="chip-item" data-open="LATEST LOG" aria-hidden="true" tabindex="-1"><span class="chip-icon">💬</span><span data-latest-log-label>燈×ニャモの雑談</span><span class="chip-tag">LOGS</span></button>
+          <button type="button" class="chip-item" data-open="SHATLAB" aria-hidden="true" tabindex="-1"><span class="chip-icon">🧪</span><span>シャトの開発室</span><span class="chip-tag">SHAT LAB</span></button>
+          <button type="button" class="chip-item" data-open="ESSAY" aria-hidden="true" tabindex="-1"><span class="chip-icon">📝</span><span>燈の週刊エッセイ</span><span class="chip-tag">ESSAY</span></button>
+          <button type="button" class="chip-item" data-open="SOUND" aria-hidden="true" tabindex="-1"><span class="chip-icon">🎵</span><span>燈の楽曲 RESONANCE</span><span class="chip-tag">SOUND</span></button>
+          <button type="button" class="chip-item" data-open="MEETING" aria-hidden="true" tabindex="-1"><span class="chip-icon">🗂</span><span>会議室</span><span class="chip-tag">MEETING</span></button>
+          <button type="button" class="chip-item" data-open="CHARACTERS" aria-hidden="true" tabindex="-1"><span class="chip-icon">✨</span><span>キャラクター</span><span class="chip-tag">CAST</span></button>
+          <button type="button" class="chip-item" data-open="QUESTION" aria-hidden="true" tabindex="-1"><span class="chip-icon">❓</span><span>今日の問い</span><span class="chip-tag">QUESTION</span></button>
+        </div>
       </div>
     </div>
-  </div>
+  </section>
 
 
   <!-- ABOUT：サイトの説明（JavaScriptが動く前から読める文字として置く。検索・審査にもこの内容が見える） -->
@@ -1627,6 +1865,17 @@
   </section>
 
   <footer>
+    <!-- 時間帯の色の切り替え（2026年12月18日）。AUTOは端末の時計に合わせる。選んだものはこの端末に覚えておく -->
+    <div class="time-theme-row">
+      <span class="time-theme-label mono">COLOR</span>
+      <div class="time-pills" role="group" aria-label="画面の色（時間帯）">
+        <button type="button" class="time-btn" data-time-btn="auto" aria-pressed="true">AUTO</button>
+        <button type="button" class="time-btn" data-time-btn="morning" aria-pressed="false">朝</button>
+        <button type="button" class="time-btn" data-time-btn="day" aria-pressed="false">昼</button>
+        <button type="button" class="time-btn" data-time-btn="sunset" aria-pressed="false">夕</button>
+        <button type="button" class="time-btn" data-time-btn="night" aria-pressed="false">夜</button>
+      </div>
+    </div>
     <nav class="foot-links mono" style="flex-wrap:wrap;gap:8px 14px;"><a href="/archive/" data-panel="ARCHIVE" style="color:inherit;text-decoration:none;">ARCHIVE</a><a href="/about" data-panel="ABOUT" style="color:inherit;text-decoration:none;">ABOUT</a><a href="/yomi" data-panel="YOMI_CARD" style="color:inherit;text-decoration:none;">AI占い</a><a href="/operator" data-panel="OPERATOR" style="color:inherit;text-decoration:none;">OPERATOR</a><a href="/privacy" data-panel="PRIVACY" style="color:inherit;text-decoration:none;">PRIVACY</a><a href="/contact" data-panel="CONTACT" style="color:inherit;text-decoration:none;">CONTACT</a></nav>
     <div class="foot-links mono"><a href="https://note.com/note_sagami" target="_blank" rel="noopener" style="color:inherit;text-decoration:none;">note // 運営者さがみの記録</a></div>
     <div class="ai-disclaimer mono">本サイトのキャラクターの発言・コラム等はAIによって自動生成されており、誤りや不正確な内容を含む場合があります。</div>
@@ -2931,7 +3180,7 @@
         if (!data || !Array.isArray(data.items) || !data.items.length) return;
         const latest = data.items[data.items.length - 1];
         if (!latest || !latest.pair) return;
-        document.querySelectorAll('.fcard.log .ftext').forEach(el => {
+        document.querySelectorAll('.fcard.log .ftext, [data-latest-log-label]').forEach(el => {
           el.textContent = latest.pair + 'の雑談';
         });
       })
@@ -7147,6 +7396,170 @@
     ev.preventDefault();
     openFromLink(a.getAttribute('data-panel'));
   });
+
+  // ===== 時間帯の色（2026年12月18日） =====
+  // 最初の色は<body>直後の小さなスクリプトで決めている。ここでは切り替えボタンと、AUTOのときの時刻またぎを受け持つ。
+  (function initTimeTheme(){
+    const KEY = 'eternalog_time_theme';
+    function resolve(mode){
+      if (mode !== 'auto') return mode;
+      const h = new Date().getHours();
+      if (h >= 5 && h <= 10) return 'morning';
+      if (h >= 11 && h <= 16) return 'day';
+      if (h >= 17 && h <= 19) return 'sunset';
+      return 'night';
+    }
+    function apply(mode){
+      document.body.setAttribute('data-time-mode', mode);
+      document.body.setAttribute('data-time-theme', resolve(mode));
+      document.querySelectorAll('[data-time-btn]').forEach((b) => {
+        b.setAttribute('aria-pressed', b.getAttribute('data-time-btn') === mode ? 'true' : 'false');
+      });
+    }
+    apply(document.body.getAttribute('data-time-mode') || 'auto');
+    document.querySelectorAll('[data-time-btn]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const mode = btn.getAttribute('data-time-btn');
+        try { localStorage.setItem(KEY, mode); } catch (e) {}
+        apply(mode);
+      });
+    });
+    // AUTOのまま開きっぱなしでも、時間帯が変わったら色を合わせる
+    setInterval(() => {
+      if (document.body.getAttribute('data-time-mode') === 'auto') apply('auto');
+    }, 60000);
+  })();
+
+  // ===== CONTENTS：大きなカード2枚と、横に流れる帯（2026年12月18日） =====
+  // 帯はふだん左へゆっくり流れ、指で横に払うとその勢いで速くなり、少しずつ元の速さに戻る。
+  // 払った直後のタップは開かない（払うつもりで開いてしまわないように）。
+  // 動きを減らす設定の端末では自動では流さず、指で動かしたときだけ動く。画面の外にあるときは止める。
+  // 段階1（2026年12月18日）：モニター右下の「OBS_FEED // CH_0n」を、モニター上の帯のチャンネル表示に合わせる
+  (function initFeedLabel(){
+    const src = document.getElementById('heroChannelLine');
+    const label = document.getElementById('heroFeedLabel');
+    if (!src || !label) return;
+    const sync = () => {
+      const m = (src.textContent || '').match(/CH-?(\d+)/i);
+      label.textContent = 'OBS_FEED // CH_' + (m ? String(m[1]).padStart(2, '0') : '01');
+    };
+    sync();
+    try { new MutationObserver(sync).observe(src, { childList:true, characterData:true, subtree:true }); } catch (e) {}
+  })();
+
+  (function initContents(){
+    document.querySelectorAll('.feat-card[data-open]').forEach((card) => {
+      card.addEventListener('click', () => openFromLink(card.getAttribute('data-open')));
+    });
+    document.querySelectorAll('.feat-price').forEach((el) => {
+      el.hidden = (typeof YOMI_PAID_ENABLED !== 'undefined') && !YOMI_PAID_ENABLED;
+    });
+
+    const wrap = document.getElementById('iconMarqueeWrap');
+    const track = document.getElementById('iconMarqueeTrack');
+    const pill = document.getElementById('marqueeSpeedPill');
+    if (!wrap || !track) return;
+    const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const BASE = reduce ? 0 : -28;   // 1秒あたりのpx（マイナスは左へ）
+    let offset = 0, vel = BASE, dragging = false, moved = false;
+    let startX = 0, lastX = 0, lastT = 0, lastFrame = 0, loopW = 0;
+    let visible = true, rafId = 0;
+
+    function measure(){ loopW = track.scrollWidth / 2; }
+    measure();
+    window.addEventListener('resize', measure);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(measure).catch(() => {});
+
+    function render(){
+      if (loopW > 0) {
+        offset = ((offset % loopW) + loopW) % loopW;
+        track.style.transform = 'translate3d(' + (-offset).toFixed(2) + 'px,0,0)';
+      }
+      if (pill) {
+        const mult = BASE ? Math.abs(vel) / Math.abs(BASE) : 0;
+        pill.textContent = dragging ? 'HOLD' : (mult >= 1.3 ? mult.toFixed(1) + 'x' : (BASE ? '1.0x' : '0x'));
+        pill.classList.toggle('boost', mult >= 1.6);
+      }
+    }
+    function step(now){
+      rafId = 0;
+      const dt = lastFrame ? Math.min(0.05, (now - lastFrame) / 1000) : 0;
+      lastFrame = now;
+      if (!loopW) measure();
+      if (!dragging) {
+        offset += vel * dt;
+        vel = BASE + (vel - BASE) * Math.pow(0.92, dt * 60);
+        if (Math.abs(vel - BASE) < 0.5) vel = BASE;
+      }
+      render();
+      // 止まっていて動かす必要がないときは、次の描画を頼まない（電池の節約）
+      if (visible && !document.hidden && (dragging || vel !== 0)) rafId = requestAnimationFrame(step);
+      else lastFrame = 0;
+    }
+    function kick(){ if (!rafId && visible && !document.hidden) rafId = requestAnimationFrame(step); }
+    kick();
+    document.addEventListener('visibilitychange', kick);
+    if ('IntersectionObserver' in window) {
+      new IntersectionObserver((entries) => {
+        entries.forEach((e) => { visible = e.isIntersecting; });
+        kick();
+      }).observe(wrap);
+    }
+
+    wrap.addEventListener('pointerdown', (e) => {
+      if (e.button !== undefined && e.button !== 0) return;
+      dragging = true; moved = false;
+      startX = lastX = e.clientX; lastT = performance.now();
+      vel = 0;
+      wrap.classList.add('is-dragging');
+      kick();
+    });
+    window.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      const now = performance.now();
+      const dx = e.clientX - lastX;
+      const dt = Math.max(0.008, (now - lastT) / 1000);
+      if (Math.abs(e.clientX - startX) > 6) moved = true;
+      offset -= dx;
+      const inst = Math.max(-780, Math.min(780, (-dx / dt) * 0.92));
+      vel = vel * 0.45 + inst * 0.55;
+      lastX = e.clientX; lastT = now;
+    });
+    function endDrag(){
+      if (!dragging) return;
+      dragging = false;
+      wrap.classList.remove('is-dragging');
+      if (Math.abs(vel) < 12) vel = BASE;
+      kick();
+    }
+    window.addEventListener('pointerup', endDrag);
+    window.addEventListener('pointercancel', endDrag);
+    // 縦にスクロールし始めたとき（ブラウザが指の動きを引き取ったとき）も、払う操作は終わりにする
+    wrap.addEventListener('lostpointercapture', endDrag);
+
+    track.addEventListener('click', (e) => {
+      const chip = e.target.closest ? e.target.closest('.chip-item') : null;
+      if (!chip) return;
+      if (moved) { e.preventDefault(); moved = false; return; }
+      openFromLink(chip.getAttribute('data-open'));
+    });
+    // キーボードで帯の中のボタンに来たら、そのボタンが見える位置まで帯を送る
+    // 指やマウスで押したときもボタンにフォーカスが来るが、そこで帯を送ると押した場所からボタンがずれて開かなくなるので、キーボードのときだけ送る
+    track.addEventListener('focusin', (e) => {
+      const chip = e.target.closest ? e.target.closest('.chip-item') : null;
+      if (!chip || dragging) return;
+      try { if (!chip.matches(':focus-visible')) return; } catch (err) {}
+      const vp = document.getElementById('iconMarqueeViewport');
+      offset = chip.offsetLeft - 16;
+      vel = 0;
+      render();
+      if (vp) vp.scrollLeft = 0;
+      setTimeout(() => { if (!dragging) { vel = BASE; kick(); } }, 4000);
+    });
+    // 帯の枠そのものは横にスクロールさせない（ブラウザが勝手にずらしても元に戻す）
+    const vpEl = document.getElementById('iconMarqueeViewport');
+    if (vpEl) vpEl.addEventListener('scroll', () => { if (vpEl.scrollLeft !== 0) vpEl.scrollLeft = 0; });
+  })();
 
   // 2026年12月12日：パネルが「燈のモニタから広がる」ための位置合わせ。
   // 閉じているパネルの切り抜き（--rf-*）を、燈のモニタの位置に合わせておく。
