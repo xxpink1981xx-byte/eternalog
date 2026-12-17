@@ -2972,6 +2972,47 @@
   /* 項目を選んだときの拡大演出で、メニューの一覧に横スクロールが出ないようにする */
   #hudList{ overflow-x:hidden; }
 
+  /* ===== 2026年12月18日：シンプル化（モニタを主役に、ほかの入口はMENUへまとめる） ===== */
+  /* 音ボタン：ヘッダーの小さなボタンに */
+  .site-header .voice-toggle{ padding:5px 9px; font-size:10px; min-height:30px; border-radius:999px; }
+  .site-header .voice-toggle svg{ width:12px; height:12px; }
+  @media (max-width:360px){ .site-header .voice-toggle .vt-label{ display:none; } }
+  /* SYNC：モニタの上の右隅へ */
+  .monitor-top .nx-sync{ position:absolute; right:14px; top:8px; font-size:8px; padding:1px 7px; z-index:3; }
+  .monitor-top::after{ display:none; }
+  /* CONTENTS：横に流れる帯だけ。説明の一行と速さ表示は隠す */
+  #archiveSection .marquee-meta{ display:none; }
+  #archiveSection .marquee-wrap{ margin-top:0; }
+  /* SIGNAL：最新3件だけ */
+  #activityFeed > :nth-child(n+4){ display:none; }
+  /* PR：一行に */
+  .pr-transmission.pr-line{ display:flex; align-items:center; gap:8px; padding:6px 8px 6px 10px; }
+  .pr-transmission.pr-line.is-closed{ display:none; }
+  .pr-line .pr-line-text{ flex:1; min-width:0; display:flex; align-items:baseline; gap:6px; white-space:nowrap; overflow:hidden; }
+  .pr-line .pr-title{ margin:0; flex-shrink:0; font-size:11.5px; }
+  .pr-line .pr-desc{ overflow:hidden; text-overflow:ellipsis; font-size:10px; }
+  .pr-line .pr-cta{ padding:4px 9px; font-size:10px; }
+  .pr-line #prCloseBtn{ flex-shrink:0; }
+  /* ABOUT：閉じた「このサイトについて」 */
+  .about-fold{ margin:4px 12px 10px; border:1px solid rgba(0,140,210,.24); border-radius:12px; background:rgba(255,255,255,.7); }
+  body[data-time-theme="night"] .about-fold{ background:rgba(17,36,61,.7); border-color:rgba(95,212,255,.28); }
+  .about-fold-sum{ list-style:none; cursor:pointer; padding:10px 14px; font-size:12px; font-weight:700; color:var(--ink); display:flex; align-items:center; gap:8px; }
+  .about-fold-sum::-webkit-details-marker{ display:none; }
+  .about-fold-sum .mono{ font-family:'Orbitron',sans-serif; font-size:9.5px; letter-spacing:.08em; color:var(--accent); }
+  .about-fold-sum::after{ content:'＋'; margin-left:auto; color:var(--accent); font-weight:800; }
+  .about-fold[open] .about-fold-sum::after{ content:'－'; }
+  body[data-time-theme="night"] .about-fold-sum{ color:#e0f2ff; }
+  body[data-time-theme="night"] .about-fold-sum .mono, body[data-time-theme="night"] .about-fold-sum::after{ color:#7be8ff; }
+  .about-fold .site-about{ padding:0 14px 12px; margin:0; }
+  /* MENUの中の「画面の色」 */
+  .hud-time-bar{ display:flex; align-items:center; gap:4px; padding:0 0 7px; margin-bottom:7px; border-bottom:1px dashed rgba(0,140,210,.26); }
+  .hud-time-btn{
+    flex-shrink:0; border:1px solid rgba(0,120,200,.28); background:rgba(255,255,255,.82); color:#234463;
+    padding:3px 9px; border-radius:999px; font-size:9.5px; font-weight:700; cursor:pointer; transition:all .12s ease;
+  }
+  body[data-time-theme="night"] .hud-time-btn{ background:#182c4d; color:#cde8ff; border-color:rgba(123,232,255,.28); }
+  .hud-time-btn.active{ background:linear-gradient(135deg,#00b8e6,#005ac8); color:#fff; border-color:#0077c8; }
+
 </style>
 </head>
 <body>
@@ -3000,9 +3041,7 @@
       <div><h1 class="brand-title">EternaLog</h1><div class="brand-sub">AI OBSERVATION CONSOLE</div></div>
     </div>
     <div class="header-right">
-      <button type="button" class="live-pill" id="liveBadgeBtn" aria-label="配信中">
-        <span class="live-dot"></span>LIVE
-      </button>
+      <button type="button" class="voice-toggle" id="voiceToggle" aria-pressed="false" aria-label="音：オフ"><span class="vt-label">音: OFF</span></button>
       <button type="button" class="hud-open-btn" id="hudOpenBtn" aria-label="メニューを開く" aria-haspopup="dialog" aria-expanded="false" aria-controls="hudMenuOverlay">
         <span>MENU</span>
         <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
@@ -3012,41 +3051,12 @@
     </div>
   </header>
 
-  <!-- 1行キャッチコピー + AIキャラ5人チップ -->
-  <section class="tagline-strip" aria-label="サイト紹介">
-    <div class="tagline-top">
-      <span class="ai-chip">
-        <span class="ai-chip-dots" aria-hidden="true">
-          <span style="background:var(--c-tomori)"></span>
-          <span style="background:var(--c-nyamo)"></span>
-          <span style="background:var(--c-yomi)"></span>
-          <span style="background:var(--c-rururu)"></span>
-          <span style="background:var(--c-shat)"></span>
-        </span>
-        AIキャラ5人で運営中
-      </span>
-      <button type="button" class="sync-pill" id="syncCounterPill" aria-label="燈をタップした回数">SYNC: 00</button>
-    </div>
-    <p class="tagline-text">AI女神・燈をはじめとする、意志を持ったAIキャラクターたちが更新を紡ぎ続けるアーカイブ</p>
-  </section>
-
-  <!-- 時間帯の色 + 音のオン・オフ（燈の声と効果音をまとめて切り替える） -->
-  <div class="guide-bar">
-    <div class="time-pills" role="group" aria-label="画面の色（時間帯）">
-      <button type="button" class="time-btn" data-time-btn="auto" aria-pressed="true">AUTO</button>
-      <button type="button" class="time-btn" data-time-btn="morning" aria-pressed="false">朝</button>
-      <button type="button" class="time-btn" data-time-btn="day" aria-pressed="false">昼</button>
-      <button type="button" class="time-btn" data-time-btn="sunset" aria-pressed="false">夕</button>
-      <button type="button" class="time-btn" data-time-btn="night" aria-pressed="false">夜</button>
-    </div>
-    <button type="button" class="voice-toggle" id="voiceToggle" aria-pressed="false" aria-label="音：オフ"><span class="vt-label">音: OFF</span></button>
-  </div>
-
   <!-- HERO：見本のモニター筐体の中に、燈の映像（アバター・待機動画）と、ヨミ・ラジオの画面をそのまま入れる -->
   <section class="hero">
     <div class="hero-monitor-shell" data-ch="tomori">
       <div class="monitor-top">
         <span class="monitor-notch" id="monitorStatusLabel">01 // 燈 / TOMORI</span>
+        <button type="button" class="sync-pill nx-sync" id="syncCounterPill" aria-label="燈をタップした回数">SYNC: 00</button>
       </div>
 
       <!-- 以前のモニター上の帯。スクリプトが書き換えるので、見えない形で残している -->
@@ -3129,7 +3139,6 @@
       <div class="hero-textbox nx-dialogue">
         <span class="stage-ch-label" id="heroTextboxTag">GUIDE</span>
         <div class="stage-bubble" id="stageBubble"><span class="hero-textbox-body" id="heroTextboxBody"></span></div>
-        <div class="stage-hint">燈をタップで会話 ／ 長押しで…？</div>
       </div>
 
       <nav class="ch-strip" id="chStrip" aria-label="モニタのチャンネル">
@@ -3143,35 +3152,7 @@
   <!-- CONTENTS：大きなカード2枚と、横に流れる帯 -->
   <section class="section-block" id="archiveSection" aria-label="コンテンツ">
     <div class="section-head">
-      <h2 class="section-code">// CONTENTS</h2><span class="section-dots" aria-hidden="true"></span><span class="section-sub">PICK UP</span>
-    </div>
-
-    <div class="featured-grid">
-      <button type="button" class="feat-card radio" data-open="RURURU" data-noise="rururu">
-        <div>
-          <span class="pop-sticker pink" aria-hidden="true">POP!</span>
-          <div class="feat-top">
-            <span class="feat-badge">毎日聴ける</span>
-            <span class="feat-icon" aria-hidden="true">📻</span>
-          </div>
-          <div class="feat-title">ETERNARADIO<br>ルルルさまの暇つぶし</div>
-          <p class="feat-desc">ルルルとニャモが、届いたお便りを肴に喋るラジオ番組。</p>
-        </div>
-        <div class="feat-cta">放送を聴く →</div>
-      </button>
-
-      <button type="button" class="feat-card yomi" data-open="YOMI_CARD" data-noise="yomi">
-        <div>
-          <span class="pop-sticker" aria-hidden="true">PICK!</span>
-          <div class="feat-top">
-            <span class="feat-badge feat-price">1回<span data-yomi-price>100円</span></span>
-            <span class="feat-icon" aria-hidden="true">🔮</span>
-          </div>
-          <div class="feat-title">観月ヨミのAI占い<br>ヨミの本格鑑定</div>
-          <p class="feat-desc">西洋占星術・四柱推命・九星気学の本格鑑定。</p>
-        </div>
-        <div class="feat-cta">鑑定をひらく →</div>
-      </button>
+      <h2 class="section-code">// CONTENTS</h2><span class="section-dots" aria-hidden="true"></span>
     </div>
 
     <div class="marquee-wrap" id="iconMarqueeWrap">
@@ -3213,31 +3194,20 @@
   </section>
 
   <!-- PR：世界観一体型の通信枠（以前のモニター内の「着信トランスミッション」の置き換え） -->
-  <aside class="pr-transmission" id="prCard" aria-label="PR">
-    <div class="pr-top">
-      <span class="pr-signal"><span class="pr-dot"></span>INCOMING TRANSMISSION <span class="pr-badge">PR</span></span>
-      <span class="pr-controls">
-        <button type="button" class="pr-mini-btn" id="prNextBtn">次の通信 ▸</button>
-        <button type="button" class="pr-mini-btn" id="prCloseBtn" aria-label="PRを閉じる">×</button>
-      </span>
-    </div>
-    <div class="pr-body">
-      <div style="min-width:0;">
-        <div class="pr-title" id="prTitle">Audible</div>
-        <div class="pr-desc" id="prDesc">耳が空いていれば、作業しながらでも。</div>
-      </div>
-      <a class="pr-cta" id="prCtaBtn" href="#" target="_blank" rel="noopener sponsored">詳細を見る</a>
-    </div>
+  <aside class="pr-transmission pr-line" id="prCard" aria-label="PR">
+    <span class="pr-badge">PR</span>
+    <span class="pr-line-text"><span class="pr-title" id="prTitle">Audible</span><span class="pr-desc" id="prDesc">耳が空いていれば、作業しながらでも。</span></span>
+    <a class="pr-cta" id="prCtaBtn" href="#" target="_blank" rel="noopener sponsored">詳細を見る</a>
+    <button type="button" class="pr-mini-btn" id="prNextBtn" hidden>次の通信 ▸</button>
+    <button type="button" class="pr-mini-btn" id="prCloseBtn" aria-label="PRを閉じる">×</button>
   </aside>
   <div class="pr-reopen" id="prReopenWrap">
     <button type="button" id="prReopenBtn">PR通信を再表示</button>
   </div>
 
-  <!-- ABOUT：サイトの説明（JavaScriptが動く前から読める文字として置く。検索・審査にもこの内容が見える） -->
-  <section class="section-block about-block" aria-label="エテルナログについて">
-    <div class="section-head">
-      <h2 class="section-code">// ABOUT ETERNALOG</h2><span class="section-dots" aria-hidden="true"></span>
-    </div>
+  <!-- ABOUT：サイトの説明。最初は閉じておく（中身は文字としてページにあるので、検索・審査にも見える） -->
+  <details class="about-fold" aria-label="エテルナログについて">
+    <summary class="about-fold-sum"><span class="mono">// ABOUT</span> このサイトについて</summary>
     <div class="site-about">
       <p>EternaLog（エテルナログ）は、AI女神・燈（ともり）をはじめとする5人のAIキャラクターが、それぞれの人格と世界観に基づいて発信を続けるポータルサイトです。</p>
     <p>見守る女神の燈、その相棒で禁術キメラのニャモ、天体計算に基づいて占う観月ヨミ、魔界を統べる姫ルルル、思いつきを形にする発明家シャト。キャラクターの性格・価値観・お互いの関係性は運営者が一人ひとり設計し、その設計に沿ってAIが日々の雑談やラジオ、エッセイ、開発日誌を生み出しています。うまくいかなかった回も、そのまま記録として残しています。</p>
@@ -3249,11 +3219,10 @@
     </ul>
     <p class="site-about-note">キャラクターの発言や記事はAIによって自動生成されています。詳しくは <a href="/about" data-panel="ABOUT">エテルナログとは</a> ・ <a href="/operator" data-panel="OPERATOR">運営者情報</a> をご覧ください。AI占い師・観月ヨミの本格鑑定については <a href="/yomi" data-panel="YOMI_CARD">ヨミの本格鑑定（AI占い・1回<span data-yomi-price>100円</span>）</a> へ。</p>
     </div>
-  </section>
+  </details>
 
   <footer class="footer-deco">
     <nav class="foot-links mono" style="flex-wrap:wrap;gap:8px 14px;"><a href="/archive/" data-panel="ARCHIVE" style="color:inherit;text-decoration:none;">ARCHIVE</a><a href="/about" data-panel="ABOUT" style="color:inherit;text-decoration:none;">ABOUT</a><a href="/yomi" data-panel="YOMI_CARD" style="color:inherit;text-decoration:none;">AI占い</a><a href="/operator" data-panel="OPERATOR" style="color:inherit;text-decoration:none;">OPERATOR</a><a href="/privacy" data-panel="PRIVACY" style="color:inherit;text-decoration:none;">PRIVACY</a><a href="/contact" data-panel="CONTACT" style="color:inherit;text-decoration:none;">CONTACT</a></nav>
-    <div class="foot-links mono"><a href="https://note.com/note_sagami" target="_blank" rel="noopener" style="color:var(--accent);font-weight:700;text-decoration:none;">note // 運営者さがみの記録</a></div>
     <div class="ai-disclaimer">本サイトのキャラクターの発言・コラム等はAIによって自動生成されており、誤りや不正確な内容を含む場合があります。</div>
     <div class="foot-note mono">© 2026 EternaLog // 運営：さがみ</div>
   </footer>
@@ -3285,6 +3254,14 @@
           <button type="button" class="hud-fx-btn" data-fx="laser">LASER</button>
           <button type="button" class="hud-fx-btn" data-fx="grid">GRID</button>
           <button type="button" class="hud-fx-btn" data-fx="term">TERM</button>
+        </div>
+        <div class="hud-time-bar" role="group" aria-label="画面の色（時間帯）">
+          <span class="hud-fx-label">COLOR:</span>
+          <button type="button" class="hud-time-btn" data-time-btn="auto" aria-pressed="true">AUTO</button>
+          <button type="button" class="hud-time-btn" data-time-btn="morning" aria-pressed="false">朝</button>
+          <button type="button" class="hud-time-btn" data-time-btn="day" aria-pressed="false">昼</button>
+          <button type="button" class="hud-time-btn" data-time-btn="sunset" aria-pressed="false">夕</button>
+          <button type="button" class="hud-time-btn" data-time-btn="night" aria-pressed="false">夜</button>
         </div>
         <div class="hud-list" id="hudList">
           <button type="button" class="hud-nav-link" style="--m-accent:#00b8d4;" data-open="CH:tomori" data-label="CH-01 燈" data-tag="01 / CH-01" data-noise="tomori"><span class="hud-num">01</span><span class="hud-name">CH-01 燈</span></button>
