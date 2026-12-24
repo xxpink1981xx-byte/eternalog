@@ -3158,6 +3158,25 @@ body[data-time-theme="night"] .pr-transmission.pr-line::after{ background:linear
   .essay-reader.paper-night .essay-pill{ background:#1c2e4c; color:#cbd5e1; border-color:#35507c; }
   .essay-reader.paper-night .essay-pill.active{ background:#67e8f9; color:#081529; border-color:#67e8f9; }
 
+  /* ===== エッセイ「場面ごと」：ぼかしから浮かぶ文字・もう一度（12月24日） ===== */
+  .essay-ch{ animation-name:essayChBlurIn; animation-duration:.62s; animation-timing-function:ease-out; }
+  @keyframes essayChBlurIn{
+    from{ opacity:0; filter:blur(3px); transform:translateY(3px); }
+    to{ opacity:1; filter:blur(0); transform:none; }
+  }
+  .essay-head-r{ display:inline-flex; align-items:center; gap:8px; }
+  .essay-replay{
+    font-family:'Noto Sans JP',sans-serif; font-size:10px; letter-spacing:.04em; line-height:1;
+    padding:4px 8px; border-radius:999px; cursor:pointer;
+    border:1px solid color-mix(in srgb, var(--accent) 30%, transparent);
+    background:color-mix(in srgb, #fff 70%, transparent); color:var(--accent);
+  }
+  .essay-reader.paper-night .essay-replay{ background:#1c2e4c; border-color:#35507c; color:#7be8ff; }
+  .essay-reader.paper-kinari .essay-replay{ background:#fbf7ef; border-color:#dfd4c0; color:#8c6239; }
+  @media (prefers-reduced-motion: reduce){
+    .essay-ch{ animation-duration:.01s !important; animation-delay:0s !important; filter:none; }
+  }
+
 </style>
 </head>
 <body>
@@ -6402,16 +6421,20 @@ body[data-time-theme="night"] .pr-transmission.pr-line::after{ background:linear
   function essayFloatInto(container, text, startDelay, onDone){
     const spans = [];
     let d = startDelay || 0;
-    Array.from(text).forEach((ch) => {
+    const chars = Array.from(text);
+    chars.forEach((ch, ci) => {
       const span = document.createElement('span');
       span.className = 'essay-ch';
       span.textContent = ch;
       span.style.animationDelay = d + 'ms';
       container.appendChild(span);
       spans.push(span);
-      let step = 40;
-      if (ch === '、') step = 260;
-      if (ch === '。' || ch === '\n') step = 420;
+      // 句読点や「…」「」」のあとで、ひと呼吸おく
+      let step = 42;
+      if (ch === '、' || ch === '，') step += 240;
+      else if (ch === '。' || ch === '！' || ch === '？' || ch === '\n') step += 640;
+      else if (ch === '…' && chars[ci + 1] !== '…') step += 460;
+      else if (ch === '」' || ch === '』') step += 180;
       d += step;
     });
     const total = d + 500;
@@ -6616,7 +6639,7 @@ body[data-time-theme="night"] .pr-transmission.pr-line::after{ background:linear
         '<div class="essay-scene-wrap">' +
           '<div class="essay-fx-box">' +
             '<div class="essay-mist"></div>' +
-            '<div class="essay-scene-head"><span class="essay-label"></span><span class="essay-counter mono"></span></div>' +
+            '<div class="essay-scene-head"><span class="essay-label"></span><span class="essay-head-r"><button type="button" class="essay-replay" aria-label="この場面をもう一度表示">↻ もう一度</button><span class="essay-counter mono"></span></span></div>' +
             '<div class="essay-stage"></div>' +
           '</div>' +
           '<div class="essay-nav">' +
@@ -6672,6 +6695,8 @@ body[data-time-theme="night"] .pr-transmission.pr-line::after{ background:linear
       st.nextBtn.onclick = essayNext;
       st.modeSceneBtn.onclick = () => { if (st.mode !== 'scene') essaySetMode('scene'); };
       st.modeFullBtn.onclick = () => { if (st.mode !== 'full') essaySetMode('full'); };
+      const replayBtn = card.querySelector('.essay-replay');
+      if (replayBtn) replayBtn.addEventListener('click', (e) => { e.stopPropagation(); if (st.mode === 'scene') essayPlayScene(); });
 
       // スワイプ（左へ＝次、右へ＝前）
       let sx = 0, sy = 0, swipedAt = 0;
