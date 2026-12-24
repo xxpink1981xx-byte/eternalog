@@ -3100,6 +3100,64 @@ body[data-time-theme="night"] .pr-transmission.pr-line::after{ background:linear
   .bg-terminal, .bg-terminal .term-dot{ animation:none; }
 }
 
+  /* ===== エッセイの読む画面：紙の色・文字の大きさ・飾り（12月24日 サンプル） ===== */
+  .essay-reader .essay-readtime{ white-space:nowrap; }
+  .essay-reader .essay-toolbar{ flex-wrap:wrap; margin:0 0 12px; padding:6px 9px; }
+  .essay-reader .essay-tool-lbl{ font-size:9.5px; font-weight:700; color:var(--ink-soft); margin-right:2px; letter-spacing:.06em; }
+  .essay-reader .essay-pill.active{ background:var(--accent); border-color:var(--accent); color:#fff; }
+  /* 文字の大きさ：大 */
+  .essay-reader.esize-lg .essay-scene-p,
+  .essay-reader.esize-lg .essay-full-p{ font-size:17.5px; line-height:2.05; }
+  /* 全文：最初の一文字を大きく、最後に区切り */
+  .essay-reader .essay-full-p:first-child{ text-indent:0; }
+  .essay-reader .essay-full-p:first-child::first-letter{
+    float:left; font-size:2.6em; line-height:1; font-weight:700;
+    margin:.06em .14em 0 0; color:var(--c-tomori);
+  }
+  .essay-reader .essay-full-wrap:not(:empty)::after{
+    content:'＊　＊　＊'; display:block; clear:both; text-align:center;
+    margin:4px 0 2px; font-size:12px; letter-spacing:.3em; color:var(--ink-soft);
+  }
+  .essay-reader .essay-end:not(:empty)::before{
+    content:'— ここまで読んでくれてありがとう —'; display:block; text-align:center;
+    margin-top:18px; font-family:'Noto Serif JP',serif; font-size:11px; color:var(--ink-soft);
+  }
+  .essay-reader .essay-end .reader-like-wrap{ justify-content:center; }
+  .essay-reader .essay-end .like-btn{ font-family:'Noto Serif JP',serif !important; font-size:12px !important; padding:9px 20px !important; }
+
+  /* 紙：生成り */
+  .essay-reader.paper-kinari{ --ink:#2c251c; --ink-soft:#7a6a55; --line:#dfd4c0; --accent:#8c6239; --c-tomori:#8c6239; }
+  #reader:has(.essay-reader.paper-kinari) .reader-body{ background:#f7f2e7; }
+  #reader:has(.essay-reader.paper-kinari) .reader-head{ background:#f3ecdd; border-bottom-color:#dfd4c0; }
+  #reader:has(.essay-reader.paper-kinari) .read-progress-bar{ background:linear-gradient(90deg,#c59b6d,#8c6742); }
+  .essay-reader.paper-kinari .essay-fx-box{ background:linear-gradient(180deg,#efe4cf 0%,#f7f0e2 50%,#fbf7ef 100%); }
+  .essay-reader.paper-kinari .essay-mist{ opacity:.45; filter:sepia(.6); }
+  .essay-reader.paper-kinari .essay-modes{ background:#efe6d5; }
+  .essay-reader.paper-kinari .essay-mode.on,
+  .essay-reader.paper-kinari .essay-nav button:not(.essay-next),
+  .essay-reader.paper-kinari #essaySoundToggle{ background:#fbf7ef !important; }
+  .essay-reader.paper-kinari .essay-dot{ background:#d9cbb2; }
+  .essay-reader.paper-kinari .essay-pill{ background:#fbf7ef; }
+  .essay-reader.paper-kinari .essay-pill.active{ background:#8c6239; border-color:#8c6239; color:#fff; }
+
+  /* 紙：夜 */
+  .essay-reader.paper-night{ --ink:#dde6f5; --ink-soft:#9ab0cf; --line:#2a3f63; --accent:#7be8ff; --c-tomori:#7be8ff; }
+  #reader:has(.essay-reader.paper-night) .reader-body{ background:#0d1626; }
+  #reader:has(.essay-reader.paper-night) .reader-head{ background:#111d33; border-bottom-color:#223554; }
+  #reader:has(.essay-reader.paper-night) .reader-tag{ color:#7be8ff; }
+  #reader:has(.essay-reader.paper-night) .reader-sub{ color:#9ab0cf; }
+  .essay-reader.paper-night .essay-fx-box{ background:linear-gradient(180deg,#14223b 0%,#101b2f 55%,#0d1626 100%); }
+  .essay-reader.paper-night .essay-mist{ opacity:.25; }
+  .essay-reader.paper-night .essay-modes{ background:#15243d; }
+  .essay-reader.paper-night .essay-mode.on,
+  .essay-reader.paper-night .essay-nav button:not(.essay-next),
+  .essay-reader.paper-night #essaySoundToggle{ background:#1c2e4c !important; color:#cbd5e1 !important; border-color:#35507c !important; }
+  .essay-reader.paper-night .essay-nav .essay-next{ color:#081529; }
+  .essay-reader.paper-night .essay-dot{ background:#2f4569; }
+  .essay-reader.paper-night .essay-toolbar{ background:#15243d; border-color:#263b5e; }
+  .essay-reader.paper-night .essay-pill{ background:#1c2e4c; color:#cbd5e1; border-color:#35507c; }
+  .essay-reader.paper-night .essay-pill.active{ background:#67e8f9; color:#081529; border-color:#67e8f9; }
+
 </style>
 </head>
 <body>
@@ -6537,9 +6595,20 @@ body[data-time-theme="night"] .pr-transmission.pr-line::after{ background:linear
           '<span style="font-size:13px;font-weight:700;color:var(--c-tomori);">燈</span>' +
           '<button id="essaySoundToggle" class="mono" style="margin-left:auto;font-size:9px;padding:4px 9px;border-radius:12px;border:1px solid var(--line);background:#fff;color:var(--ink-soft);cursor:pointer;">🔈 音を添える</button>' +
         '</div>' +
-        '<div class="mono" style="font-size:9px;letter-spacing:.5px;color:var(--ink-soft);margin-bottom:14px;">' + escapeHtml(data.weekKey || '') + '週</div>' +
+        '<div class="mono" style="font-size:9px;letter-spacing:.5px;color:var(--ink-soft);margin-bottom:14px;">' + escapeHtml(data.weekKey || '') + '週<span class="essay-readtime"> · 読了目安 約' + Math.max(1, Math.round(String(data.body || '').replace(/\s/g, '').length / 500)) + '分</span></div>' +
         // 2026年11月16日：燈のエッセイだけ明朝体にする（書き手ごとの文字の雰囲気。Gemini試作からの採用）
         '<div style="font-family:\'Noto Serif JP\',serif;font-size:18px;font-weight:700;color:var(--ink);margin-bottom:12px;line-height:1.5;">' + escapeHtml(data.title) + '</div>' +
+        '<div class="essay-toolbar" role="group" aria-label="読みやすさ">' +
+          '<span class="essay-tool-grp" role="group" aria-label="紙の色"><span class="essay-tool-lbl">紙</span>' +
+            '<button type="button" class="essay-pill" data-paper="white">白</button>' +
+            '<button type="button" class="essay-pill" data-paper="kinari">生成り</button>' +
+            '<button type="button" class="essay-pill" data-paper="night">夜</button>' +
+          '</span>' +
+          '<span class="essay-tool-grp" role="group" aria-label="文字の大きさ"><span class="essay-tool-lbl">文字</span>' +
+            '<button type="button" class="essay-pill" data-esize="md">標準</button>' +
+            '<button type="button" class="essay-pill" data-esize="lg">大</button>' +
+          '</span>' +
+        '</div>' +
         '<div class="essay-modes">' +
           '<button type="button" class="essay-mode on" data-mode="scene">場面ごとに読む</button>' +
           '<button type="button" class="essay-mode" data-mode="full">全文を読む</button>' +
@@ -12039,6 +12108,44 @@ body[data-time-theme="night"] .pr-transmission.pr-line::after{ background:linear
         }, () => { isZooming = false; });
       });
     });
+
+    // ----- エッセイの読む画面：紙の色（白・生成り・夜）と文字の大きさ。選んだものはこの端末に覚えておく -----
+    (function initEssayPaper(){
+      const body = $('readerBody');
+      if (!body) return;
+      const PAPERS = ['white', 'kinari', 'night'], SIZES = ['md', 'lg'];
+      function load(key, list, def){ try { const v = localStorage.getItem(key); return list.indexOf(v) >= 0 ? v : def; } catch (e) { return def; } }
+      function save(key, v){ try { localStorage.setItem(key, v); } catch (e) {} }
+      function apply(card){
+        const paper = load('eternalog_essay_paper', PAPERS, 'white');
+        const size = load('eternalog_essay_size', SIZES, 'md');
+        PAPERS.forEach((p) => card.classList.toggle('paper-' + p, p === paper));
+        card.classList.toggle('esize-lg', size === 'lg');
+        card.querySelectorAll('.essay-pill[data-paper]').forEach((b) => {
+          const on = b.getAttribute('data-paper') === paper;
+          b.classList.toggle('active', on); b.setAttribute('aria-pressed', on ? 'true' : 'false');
+        });
+        card.querySelectorAll('.essay-pill[data-esize]').forEach((b) => {
+          const on = b.getAttribute('data-esize') === size;
+          b.classList.toggle('active', on); b.setAttribute('aria-pressed', on ? 'true' : 'false');
+        });
+      }
+      body.addEventListener('click', (e) => {
+        const b = e.target.closest && e.target.closest('.essay-pill');
+        if (!b) return;
+        const card = b.closest('.essay-reader'); if (!card) return;
+        e.stopPropagation();
+        if (b.hasAttribute('data-paper')) save('eternalog_essay_paper', b.getAttribute('data-paper'));
+        if (b.hasAttribute('data-esize')) save('eternalog_essay_size', b.getAttribute('data-esize'));
+        apply(card);
+        playSwitchClick(false, 600);
+        haptic(6);
+      });
+      if (window.MutationObserver) new MutationObserver(() => {
+        const card = body.querySelector('.essay-reader');
+        if (card && !card.__paperDone) { card.__paperDone = true; apply(card); }
+      }).observe(body, { childList: true });
+    })();
   })();
 </script>
 </body>
