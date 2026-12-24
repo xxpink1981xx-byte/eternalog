@@ -3177,6 +3177,25 @@ body[data-time-theme="night"] .pr-transmission.pr-line::after{ background:linear
     .essay-ch{ animation-duration:.01s !important; animation-delay:0s !important; filter:none; }
   }
 
+  /* ===== エッセイ「場面ごと」：場面のメーターと傍注（12月24日） ===== */
+  .essay-scene-meter{ position:absolute; top:0; left:0; right:0; height:2px; z-index:4; pointer-events:none;
+    background:color-mix(in srgb, var(--accent) 10%, transparent); }
+  .essay-scene-meter i{ display:block; height:100%; width:0; transition:width .22s ease-out;
+    background:linear-gradient(90deg, color-mix(in srgb, var(--accent) 55%, transparent), var(--accent)); }
+  .essay-scene-note{
+    margin-top:22px; padding-top:11px; border-top:1px dashed color-mix(in srgb, var(--accent) 22%, transparent);
+    font-family:'Noto Sans JP',sans-serif; font-size:11.5px; line-height:1.7; letter-spacing:.04em; color:var(--ink-soft);
+    opacity:0; transform:translateY(4px); transition:opacity .8s ease, transform .8s ease;
+  }
+  .essay-scene-note.show{ opacity:.85; transform:none; }
+  .essay-full-note{
+    margin:-.6em 0 1.6em; padding-top:8px; border-top:1px dashed color-mix(in srgb, var(--accent) 22%, transparent);
+    font-family:'Noto Sans JP',sans-serif; font-size:11.5px; line-height:1.7; color:var(--ink-soft); opacity:.85;
+  }
+  @media (prefers-reduced-motion: reduce){
+    .essay-scene-meter i, .essay-scene-note{ transition:none; }
+  }
+
 </style>
 </head>
 <body>
@@ -6379,6 +6398,27 @@ body[data-time-theme="night"] .pr-transmission.pr-line::after{ background:linear
   }
 
   // 本文を段落に分割し、最後の一文だけをきらめき演出の対象として切り出す
+  // 傍注（場面を読み終えたあとに薄く出る一言）。書き方は2通りで、どちらもなければ何も出さない
+  // ・データに notes（場面の順に並べた文字の配列。空の場面は空文字）を足す
+  // ・本文で、段落のすぐ後ろに「※」で始まる行（または段落）を書く → 直前の場面の傍注になり、本文からは外れる
+  // ・プレビュー確認用：アドレスに ?essaynote=demo を付けると、全場面に見本の文（燈の言葉ではない）を出す
+  function essaySplitNotes(paras, data){
+    const outP = [], outN = [];
+    paras.forEach((para) => {
+      const lines = para.split('\n');
+      const body = [], note = [];
+      lines.forEach((ln) => { if (/^\s*※/.test(ln)) note.push(ln.replace(/^\s*※\s*/, '')); else if (note.length) note.push(ln); else body.push(ln); });
+      const bodyText = body.join('\n').trim();
+      const noteText = note.join(' ').trim();
+      if (!bodyText && noteText && outP.length) { outN[outN.length - 1] = [outN[outN.length - 1], noteText].filter(Boolean).join(' '); return; }
+      if (!bodyText) return;
+      outP.push(bodyText); outN.push(noteText);
+    });
+    if (!outP.length) { outP.push(String(data && data.body || '')); outN.push(''); }
+    if (data && Array.isArray(data.notes)) data.notes.forEach((t, i) => { if (i < outN.length && typeof t === 'string' && t.trim()) outN[i] = t.trim(); });
+    try { if (/[?&]essaynote=demo\b/.test(location.search)) for (let i = 0; i < outN.length; i++) outN[i] = outN[i] || '（傍注の見本表示：ここに、この場面の短い一言が入ります）'; } catch (e) {}
+    return { paragraphs: outP, notes: outN };
+  }
   function essaySplitParagraphs(body){
     const paras = body.split(/\n\n+/).filter((p) => p.trim());
     return paras.length ? paras : [body];
@@ -6483,6 +6523,25 @@ body[data-time-theme="night"] .pr-transmission.pr-line::after{ background:linear
     p.className = 'essay-scene-p';
     st.stageEl.appendChild(p);
     essayPlayChime();
+    // 場面のメーターと傍注：文字が浮かび始めるたびにメーターを伸ばし、全部出たら傍注をふわっと出す
+    const sceneNote = (st.notes && st.notes[st.idx]) || '';
+    const noteEl = document.createElement('div');
+    noteEl.className = 'essay-scene-note';
+    if (sceneNote) { noteEl.textContent = sceneNote; st.stageEl.appendChild(noteEl); }
+    if (st.meterEl) st.meterEl.style.width = '0%';
+    let metered = 0, noteShown = false;
+    const reduceNote = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    p.addEventListener('animationstart', (e) => {
+      const s = e.target;
+      if (!s.classList || !s.classList.contains('essay-ch') || s.__metered) return;
+      s.__metered = true; metered++;
+      const total = p.querySelectorAll('.essay-ch').length || 1;
+      if (st.meterEl) st.meterEl.style.width = Math.min(100, metered / total * 100).toFixed(1) + '%';
+      if (metered >= total && !noteShown) {
+        noteShown = true;
+        if (sceneNote) essayTimers.push(setTimeout(() => noteEl.classList.add('show'), reduceNote ? 0 : 700));
+      }
+    });
 
     if (!isLast){
       const ctl = essayFloatInto(p, st.paragraphs[st.idx], 0, () => { st.typing = false; });
@@ -6566,6 +6625,7 @@ body[data-time-theme="night"] .pr-transmission.pr-line::after{ background:linear
         p.textContent = t;
         p.style.animationDelay = (i * 60) + 'ms';
         st.fullWrap.appendChild(p);
+        if (st.notes && st.notes[i]) { const nt = document.createElement('div'); nt.className = 'essay-full-note'; nt.textContent = st.notes[i]; st.fullWrap.appendChild(nt); }
       });
       const body = document.getElementById('readerBody');
       if (body) body.scrollTop = 0;
@@ -6639,6 +6699,7 @@ body[data-time-theme="night"] .pr-transmission.pr-line::after{ background:linear
         '<div class="essay-scene-wrap">' +
           '<div class="essay-fx-box">' +
             '<div class="essay-mist"></div>' +
+            '<div class="essay-scene-meter" aria-hidden="true"><i></i></div>' +
             '<div class="essay-scene-head"><span class="essay-label"></span><span class="essay-head-r"><button type="button" class="essay-replay" aria-label="この場面をもう一度表示">↻ もう一度</button><span class="essay-counter mono"></span></span></div>' +
             '<div class="essay-stage"></div>' +
           '</div>' +
@@ -6674,7 +6735,7 @@ body[data-time-theme="night"] .pr-transmission.pr-line::after{ background:linear
       fxBox.appendChild(sparkleSvg);
 
       essayState = {
-        paragraphs: essaySplitParagraphs(data.body),
+        ...essaySplitNotes(essaySplitParagraphs(data.body), data),
         weekKey: data.weekKey,
         idx: 0, mode: 'scene', typing: false, finishNow: null, endShown: false,
         stageEl: card.querySelector('.essay-stage'),
@@ -6688,6 +6749,7 @@ body[data-time-theme="night"] .pr-transmission.pr-line::after{ background:linear
         endEl: card.querySelector('.essay-end'),
         modeSceneBtn: card.querySelector('.essay-mode[data-mode="scene"]'),
         modeFullBtn: card.querySelector('.essay-mode[data-mode="full"]'),
+        meterEl: card.querySelector('.essay-scene-meter i'),
         bubbleSvg, sparkleSvg
       };
       const st = essayState;
