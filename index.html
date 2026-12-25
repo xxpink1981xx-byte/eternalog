@@ -3196,6 +3196,56 @@ body[data-time-theme="night"] .pr-transmission.pr-line::after{ background:linear
     .essay-scene-meter i, .essay-scene-note{ transition:none; }
   }
 
+  /* ===== シャトの発明品：ワーハ移住適性計算機（12月25日 サンプル） ===== */
+  .shc-entry{ display:grid; grid-template-columns:1fr auto; gap:2px 10px; width:100%; text-align:left; cursor:pointer;
+    margin:0 0 16px; padding:12px 14px; border-radius:12px; font:inherit; color:var(--ink);
+    border:1.5px solid color-mix(in srgb, var(--c-shat) 55%, transparent);
+    background:linear-gradient(135deg, color-mix(in srgb, var(--c-shat) 12%, #fff), #fff 70%); position:relative; overflow:hidden; }
+  .shc-entry::after{ content:''; position:absolute; inset:0; pointer-events:none;
+    background:linear-gradient(105deg, transparent 35%, rgba(255,255,255,.7) 50%, transparent 65%); transform:translateX(-120%); animation:prSweep 6.5s ease-in-out infinite; }
+  .shc-entry-k{ grid-column:1 / -1; font-family:'Orbitron',sans-serif; font-size:8.5px; letter-spacing:.12em; color:var(--c-shat); font-weight:700; }
+  .shc-entry-t{ font-size:14px; font-weight:800; }
+  .shc-entry-go{ grid-row:2 / span 2; grid-column:2; align-self:center; font-size:11px; font-weight:800; color:#fff; background:var(--c-shat); padding:6px 10px; border-radius:999px; }
+  .shc-entry-s{ font-size:10.5px; color:var(--ink-soft); line-height:1.5; }
+  .shc-kicker{ font-family:'Orbitron',sans-serif; font-size:9px; letter-spacing:.12em; color:var(--c-shat); font-weight:700; }
+  .shc-title{ font-size:18px; font-weight:800; margin:2px 0 6px; }
+  .shc-lead{ font-size:12px; line-height:1.75; color:var(--ink-soft); margin-bottom:14px; }
+  .shc-q{ margin-bottom:12px; }
+  .shc-qt{ font-size:13px; font-weight:700; margin-bottom:6px; display:flex; align-items:center; gap:6px; }
+  .shc-qn{ font-family:'Orbitron',sans-serif; font-size:9.5px; color:#fff; background:var(--c-shat); border-radius:6px; padding:2px 5px; }
+  .shc-opts{ display:flex; flex-wrap:wrap; gap:6px; }
+  .shc-opt{ font:inherit; font-size:12px; padding:7px 11px; border-radius:999px; cursor:pointer;
+    border:1px solid var(--line); background:#fff; color:var(--ink); transition:background .15s, border-color .15s, color .15s; }
+  .shc-opt.on{ background:var(--c-shat); border-color:var(--c-shat); color:#fff; font-weight:700; }
+  .shc-go{ display:block; width:100%; margin:16px 0 4px; padding:11px; border-radius:12px; border:0; cursor:pointer;
+    font:inherit; font-size:14px; font-weight:800; color:#fff; background:var(--c-shat); }
+  .shc-go:disabled{ opacity:.4; cursor:default; }
+  .shc-calc{ display:flex; align-items:center; gap:10px; margin:12px 0; font-size:12px; color:var(--ink-soft); }
+  .shc-bar{ flex:1; height:6px; border-radius:99px; background:color-mix(in srgb, var(--c-shat) 15%, transparent); overflow:hidden; }
+  .shc-bar b{ display:block; height:100%; width:0; background:var(--c-shat); animation:shcFill 1.2s ease-in-out forwards; }
+  @keyframes shcFill{ to{ width:100%; } }
+  .shc-card{ margin-top:12px; padding:14px; border-radius:14px; border:1.5px solid var(--c-shat);
+    background:linear-gradient(180deg, color-mix(in srgb, var(--c-shat) 10%, #fff), #fff); animation:shcIn .5s ease both; }
+  @keyframes shcIn{ from{ opacity:0; transform:translateY(6px); } to{ opacity:1; transform:none; } }
+  .shc-rate{ display:flex; align-items:baseline; gap:4px; margin-bottom:8px; color:var(--c-shat); font-weight:700; font-size:12px; }
+  .shc-rate b{ font-family:'Orbitron',sans-serif; font-size:30px; line-height:1; }
+  .shc-row{ display:flex; gap:10px; align-items:baseline; margin-top:8px; }
+  .shc-lbl{ flex:none; width:92px; font-size:10.5px; color:var(--ink-soft); }
+  .shc-val{ font-size:14px; font-weight:800; }
+  .shc-desc{ font-size:11.5px; line-height:1.7; color:var(--ink); margin:3px 0 0 102px; }
+  .shc-shat{ display:flex; gap:8px; align-items:flex-start; margin-top:12px; padding-top:10px; border-top:1px dashed color-mix(in srgb, var(--c-shat) 40%, transparent); font-size:12px; line-height:1.7; }
+  .shc-shat img{ width:30px; height:30px; border-radius:50%; border:1.5px solid var(--c-shat); flex:none; object-fit:cover; }
+  .shc-again{ display:block; margin:10px auto 0; font:inherit; font-size:12px; padding:7px 14px; border-radius:999px; cursor:pointer;
+    border:1px solid var(--c-shat); background:#fff; color:var(--c-shat); font-weight:700; }
+  .shc-foot{ margin-top:18px; text-align:center; }
+  .shc-back{ font:inherit; font-size:11.5px; background:none; border:0; color:var(--ink-soft); cursor:pointer; text-decoration:underline; }
+  @media (max-width:380px){ .shc-desc{ margin-left:0; } .shc-lbl{ width:auto; } }
+  @media (prefers-reduced-motion: reduce){
+    .shc-entry::after{ animation:none; display:none; }
+    .shc-bar b{ animation:none; width:100%; }
+    .shc-card{ animation:none; }
+  }
+
 </style>
 </head>
 <body>
@@ -5912,6 +5962,7 @@ body[data-time-theme="night"] .pr-transmission.pr-line::after{ background:linear
   const SHATLAB_PAGE_SIZE = 20;
   const SHATLAB_LIKE_THRESHOLD = 10000;
 
+  window.eternalogShowShatLab = function(){ return showShatLabPanel(); };
   async function showShatLabPanel(){
     document.getElementById('readerTag').textContent = '// SHAT LAB';
     document.getElementById('readerSub').textContent = 'シャトの開発室（新しい順）';
@@ -5945,6 +5996,7 @@ body[data-time-theme="night"] .pr-transmission.pr-line::after{ background:linear
     intro.style.cssText = 'font-size:12.5px;line-height:1.8;color:var(--ink);margin-bottom:16px;';
     intro.textContent = 'わたし、ネットサーフィンしてて思いついたアイデアを、4日間かけて実際に形にしていくんだな。うまくいくかは分からないけど、失敗したらそれもネタにするから安心してほしいんだな。';
     bodyEl.appendChild(intro);
+    if (window.eternalogShatCalcCard) { try { bodyEl.appendChild(window.eternalogShatCalcCard()); } catch (e) {} }
 
     if (!shatlabDataCache.length) {
       const empty = document.createElement('div');
@@ -12232,6 +12284,161 @@ body[data-time-theme="night"] .pr-transmission.pr-line::after{ background:linear
         const card = body.querySelector('.essay-reader');
         if (card && !card.__paperDone) { card.__paperDone = true; apply(card); }
       }).observe(body, { childList: true });
+    })();
+
+    // ----- シャトの発明品「計算機シリーズ」No.01 ワーハ移住適性計算機 -----
+    // 答えはこの端末の中だけで計算する（どこにも送らない）。覚えておくのは最後の結果の名前だけ
+    (function initShatCalc(){
+      const KEY = 'eternalog_shatcalc_waha';
+      const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      // 住まいと仕事（ワーハの細かい場所や仕事は、この計算機のために考えたもの）
+      const PLACES = {
+        gate:   { home: '入口のそばの見張り小屋', job: '入口番', desc: 'ワーハのあちこちに時々開く入口を見張って、開いたらみんなに知らせる仕事なんだな。' },
+        antenna:{ home: 'アンテナの立つ丘の小屋', job: '電波番', desc: '入口が開いた瞬間に届く衛星Wifiを、取りこぼさずにつかまえる仕事なんだな。' },
+        star:   { home: '星見の丘のてっぺん', job: '星の記録係', desc: '夜ごとの星をノートに書きとめる仕事なんだな。記録と星は、わたしの家系の得意分野なんだな。' },
+        lab:    { home: 'わたしの工房のとなり', job: '発明助手', desc: 'わたしの思いつきを一緒に形にする仕事なんだな。失敗作の片付けも、ちょっとだけお願いするんだな。' },
+        house:  { home: '工房の台所の上の部屋', job: '家事係', desc: 'わたしがこまめにやっても、なぜかうまくいかない家事を立て直してもらう仕事なんだな。' },
+        meadow: { home: '静かな草原の一軒家', job: 'のんびり番', desc: 'ワーハの静けさを守るために、ちゃんとのんびりする仕事なんだな。いちばん大事かもしれないんだな。' }
+      };
+      // 相性のいい仲間（好きなものは、キャラクター紹介に書いてあることから）
+      const MATES = {
+        tomori: { name: '燈', why: '植物を育てて眺めるのが好きで、人の暮らしをのんびり見守るタイプなんだな。' },
+        nyamo:  { name: 'ニャモ', why: '昼寝が大好きで、言葉より行動で示すタイプなんだな。' },
+        yomi:   { name: 'ヨミ', why: '月夜と静かな夜更けが好きで、見えたものをまっすぐ言うタイプなんだな。' },
+        rururu: { name: 'ルルル', why: '紅茶と読書が好きで、退屈しのぎを探しているタイプなんだな。' },
+        shat:   { name: 'シャト（わたし）', why: '新しい発明と星空が好きなんだな。つまり、わたしと気が合うんだな。' }
+      };
+      const QS = [
+        { q: 'いちばん好きな時間帯は？', a: [
+          { t: '朝', p: { gate: 2, house: 2 }, m: { tomori: 1 } },
+          { t: '昼', p: { meadow: 1, house: 2 }, m: { nyamo: 2 } },
+          { t: '夕方', p: { gate: 1, star: 1, lab: 1 }, m: { rururu: 1 } },
+          { t: '夜中', p: { star: 2, antenna: 2 }, m: { yomi: 2 } } ] },
+        { q: '休みの日は、どう過ごす？', a: [
+          { t: '家にこもる', p: { star: 1, meadow: 1 }, m: { rururu: 1, yomi: 2 } },
+          { t: '外を歩き回る', p: { gate: 2 }, m: { tomori: 1 } },
+          { t: '何か作る', p: { lab: 3 }, m: { shat: 2 } },
+          { t: 'とにかく寝る', p: { meadow: 2 }, m: { nyamo: 2 } } ] },
+        { q: 'ワーハに1つだけ持っていくなら？', a: [
+          { t: '本と紅茶', p: { star: 1, meadow: 1 }, m: { rururu: 3 } },
+          { t: '工具箱', p: { lab: 2, antenna: 1 }, m: { shat: 3 } },
+          { t: '望遠鏡', p: { star: 2, gate: 1 }, m: { yomi: 3 } },
+          { t: '鉢植え', p: { house: 1, meadow: 1 }, m: { tomori: 3 } },
+          { t: 'ふかふかの枕', p: { meadow: 2 }, m: { nyamo: 3 } } ] },
+        { q: '部屋の片付けは？', a: [
+          { t: 'こまめにやる', p: { house: 3 }, m: { tomori: 1 } },
+          { t: 'ためてから一気に', p: { lab: 1, gate: 1 }, m: { shat: 1 } },
+          { t: 'だれかに任せる', p: { star: 1, antenna: 1 }, m: { rururu: 2 } } ] },
+        { q: 'Wifiが切れたら？', a: [
+          { t: '平気', p: { meadow: 1, gate: 2 }, m: { nyamo: 1, yomi: 1 } },
+          { t: 'そわそわする', p: { lab: 1, star: 1 }, m: { tomori: 1 } },
+          { t: '生きていけない', p: { antenna: 3 }, m: { shat: 2 } } ] }
+      ];
+      const ORDER_P = ['gate', 'antenna', 'star', 'lab', 'house', 'meadow'];
+      const ORDER_M = ['tomori', 'nyamo', 'yomi', 'rururu', 'shat'];
+      function esc(t){ return String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]); }
+      function lastResult(){ try { return localStorage.getItem(KEY) || ''; } catch (e) { return ''; } }
+
+      function compute(picks){
+        const ps = {}, ms = {};
+        ORDER_P.forEach((k) => { ps[k] = 0; }); ORDER_M.forEach((k) => { ms[k] = 0; });
+        picks.forEach((ai, qi) => {
+          const a = QS[qi].a[ai];
+          Object.keys(a.p).forEach((k) => { ps[k] += a.p[k]; });
+          Object.keys(a.m).forEach((k) => { ms[k] += a.m[k]; });
+        });
+        // 同点のときは、答えの組み合わせで決まる順番で選ぶ（同じ答えなら毎回同じ結果）
+        const seed = picks.reduce((s, v, i) => s + (v + 1) * (i + 3), 0);
+        const pick = (scores, order) => {
+          const max = Math.max(...order.map((k) => scores[k]));
+          const tops = order.filter((k) => scores[k] === max);
+          return { key: tops[seed % tops.length], max };
+        };
+        const place = pick(ps, ORDER_P);
+        const mate = pick(ms, ORDER_M);
+        const total = ORDER_P.reduce((s, k) => s + ps[k], 0) || 1;
+        const rate = Math.min(99, Math.round(58 + (place.max / total) * 60 + (seed % 7)));
+        return { place: place.key, mate: mate.key, rate };
+      }
+
+      function render(body){
+        const picks = QS.map(() => -1);
+        body.innerHTML = '';
+        const wrap = document.createElement('div');
+        wrap.className = 'shc';
+        wrap.innerHTML =
+          '<div class="shc-kicker">SHAT INVENTION // CALC No.01</div>' +
+          '<div class="shc-title">ワーハ移住適性計算機</div>' +
+          '<div class="shc-lead">5つの質問に答えると、ワーハに住むならどこで何をするか、わたしが計算するんだな。答えはこの端末の中だけで計算して、どこにも送らないんだな。</div>' +
+          QS.map((q, qi) =>
+            '<div class="shc-q" data-qi="' + qi + '"><div class="shc-qt"><span class="shc-qn">Q' + (qi + 1) + '</span>' + esc(q.q) + '</div>' +
+            '<div class="shc-opts" role="group" aria-label="' + esc(q.q) + '">' +
+            q.a.map((a, ai) => '<button type="button" class="shc-opt" data-ai="' + ai + '" aria-pressed="false">' + esc(a.t) + '</button>').join('') +
+            '</div></div>').join('') +
+          '<button type="button" class="shc-go" disabled>計算する</button>' +
+          '<div class="shc-out" aria-live="polite"></div>' +
+          '<div class="shc-foot"><button type="button" class="shc-back">← 開発室の記録にもどる</button></div>';
+        body.appendChild(wrap);
+        const go = wrap.querySelector('.shc-go'), out = wrap.querySelector('.shc-out');
+        wrap.querySelectorAll('.shc-q').forEach((qEl) => {
+          const qi = +qEl.getAttribute('data-qi');
+          qEl.querySelectorAll('.shc-opt').forEach((b) => {
+            b.addEventListener('click', () => {
+              picks[qi] = +b.getAttribute('data-ai');
+              qEl.querySelectorAll('.shc-opt').forEach((o) => { const on = o === b; o.classList.toggle('on', on); o.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+              go.disabled = picks.some((v) => v < 0);
+              playSwitchClick(false, 520 + qi * 40); haptic(6);
+            });
+          });
+        });
+        go.addEventListener('click', () => {
+          if (picks.some((v) => v < 0)) return;
+          const r = compute(picks);
+          const P = PLACES[r.place], M = MATES[r.mate];
+          go.disabled = true;
+          out.innerHTML = '<div class="shc-calc"><span>計算中なんだな</span><i class="shc-bar"><b></b></i></div>';
+          const show = () => {
+            out.innerHTML =
+              '<div class="shc-card">' +
+                '<div class="shc-rate"><span>移住適性</span><b>' + r.rate + '</b><span>%</span></div>' +
+                '<div class="shc-row"><span class="shc-lbl">住まい</span><span class="shc-val">' + esc(P.home) + '</span></div>' +
+                '<div class="shc-row"><span class="shc-lbl">仕事</span><span class="shc-val">' + esc(P.job) + '</span></div>' +
+                '<div class="shc-desc">' + esc(P.desc) + '</div>' +
+                '<div class="shc-row"><span class="shc-lbl">相性のいい仲間</span><span class="shc-val">' + esc(M.name) + '</span></div>' +
+                '<div class="shc-desc">' + esc(M.why) + '</div>' +
+                '<div class="shc-shat"><img src="char-shat.png" alt="" onerror="this.style.display=\'none\'"><span>入口が開いたら、いつでも引っ越してくるといいんだな。わたしは工房で待ってるんだな。</span></div>' +
+              '</div>' +
+              '<button type="button" class="shc-again">もう一度計算する</button>';
+            out.querySelector('.shc-again').addEventListener('click', () => render(body));
+            try { localStorage.setItem(KEY, P.job); } catch (e) {}
+            playSwitchClick(true, 760); haptic(12);
+            const card = out.querySelector('.shc-card');
+            if (card && card.scrollIntoView) card.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'nearest' });
+          };
+          if (reduce) show(); else setTimeout(show, 1300);
+        });
+        wrap.querySelector('.shc-back').addEventListener('click', () => { if (window.eternalogShowShatLab) window.eternalogShowShatLab(); });
+        const rb = $('readerBody'); if (rb) rb.scrollTop = 0;
+      }
+
+      window.eternalogShatCalcCard = function(){
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = 'shc-entry';
+        const last = lastResult();
+        card.innerHTML =
+          '<span class="shc-entry-k">SHAT INVENTION // CALC No.01</span>' +
+          '<span class="shc-entry-t">ワーハ移住適性計算機</span>' +
+          '<span class="shc-entry-s">5つの質問で、ワーハでの住まいと仕事を計算するんだな' + (last ? '（前回：' + esc(last) + '）' : '') + '</span>' +
+          '<span class="shc-entry-go" aria-hidden="true">試す ›</span>';
+        card.addEventListener('click', () => {
+          const sub = $('readerSub'); if (sub) sub.textContent = 'シャトの発明品：ワーハ移住適性計算機';
+          const body = $('readerBody'); if (!body) return;
+          playSwitchClick(false, 600); haptic(8);
+          render(body);
+        });
+        return card;
+      };
     })();
   })();
 </script>
