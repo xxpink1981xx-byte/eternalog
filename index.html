@@ -12417,7 +12417,7 @@ body[data-time-theme="night"] .pr-transmission.pr-line::after{ background:linear
           };
           if (reduce) show(); else setTimeout(show, 1300);
         });
-        wrap.querySelector('.shc-back').addEventListener('click', () => { if (window.eternalogShowShatLab) window.eternalogShowShatLab(); });
+        wrap.querySelector('.shc-back').addEventListener('click', () => { const rb2 = $('readerBody'); if (rb2) rb2.scrollTop = 0; if (window.eternalogShowShatLab) window.eternalogShowShatLab(); });
         const rb = $('readerBody'); if (rb) rb.scrollTop = 0;
       }
 
