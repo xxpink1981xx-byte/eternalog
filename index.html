@@ -1188,6 +1188,19 @@
   body[data-time-theme="night"] #yomiControlPanel{ background:#f3eeff !important; color:#0a1420; }
   body[data-time-theme="night"] #radioControlPanel{ background:#fff1f4 !important; color:#0a1420; }
   body[data-time-theme="night"] .first-guide{ background:#fdf2f7; }
+  /* 2026年12月26日：夜は文字の色（--ink など）が白に近くなるため、明るい地のままの窓（右の窓・ヨミとラジオの操作欄・案内）では
+     色を指定していない文字が地に溶けて読めなかった（キャラクター一覧の名前、手相の説明の見出しなど）。
+     明るい地の中だけ、昼の文字の色に戻す。エッセイの「夜」の紙は、中で自分の色を決めているので、そのまま夜の色になる */
+  body[data-time-theme="night"] #reader,
+  body[data-time-theme="night"] #yomiControlPanel,
+  body[data-time-theme="night"] #radioControlPanel,
+  body[data-time-theme="night"] .first-guide{
+    --panel:#ffffff; --ink:#0a1420; --ink-soft:#5a6472; --line:#dbe2ec;
+  }
+  /* その中でも、夜は暗い地にしているカード類は、夜の文字の色のままにする */
+  body[data-time-theme="night"] :is(.panel-card, .chat-toolbar, .chara-row, .sheet-sticky-top){
+    --panel:#172542; --ink:#eaf2ff; --ink-soft:#9fb2cf; --line:#273b61;
+  }
 
   :root{
     --bg:#f0f5fb;
@@ -4076,13 +4089,13 @@ body[data-time-theme="night"] .pr-transmission.pr-line::after{ background:linear
   // ===== 浮遊ターミナル窓（20〜42秒間隔でランダムに出現→タイプ→消滅） =====
   (function initBackgroundTerminal(){
     const terminalScripts = [
-      { title: 'soul_compiler', lines: ['> akari@eternalog:~$ build', 'linking soul_waveform.dll', 'tone: melancholic ......[<span class="ok">OK</span>]', 'compiled in 0.42s'] },
+      { title: 'soul_compiler', lines: ['> tomori@eternalog:~$ build', 'linking soul_waveform.dll', 'tone: melancholic ......[<span class="ok">OK</span>]', 'compiled in 0.42s'] },
       { title: 'yomi_sync', lines: ['> yomi@lunar:~$ sync', 'fetching lunar_phase', 'illumination 0.73', 'omen cache [<span class="ok">OK</span>]'] },
       { title: 'nyamo_purr', lines: ['> nyamo:~$ status', 'chimera_core: dormant', 'warmth +37.8C', 'state: <span class="ok">content</span>'] },
       { title: 'noise_filter', lines: ['> sys:~$ scan', 'analyzing static...', 'signal/noise 0.91', 'integrity [<span class="ok">OK</span>]'] },
       { title: 'archive_daemon', lines: ['> daemon:~$ run', 'indexing memory_logs', '3 fragments found', 'eternalized [<span class="ok">OK</span>]'] },
       { title: 'port_guard', lines: ['> guard:~$ watch', 'unknown ping detected', 'tracing route...', 'benign <span class="warn">[DROP]</span>'] },
-      { title: 'dream_buffer', lines: ['> akari:~$ idle', 'caching night thoughts', 'entropy rising...', 'flush <span class="ok">done</span>'] },
+      { title: 'dream_buffer', lines: ['> tomori:~$ idle', 'caching night thoughts', 'entropy rising...', 'flush <span class="ok">done</span>'] },
       { title: 'rururu_watch', lines: ['> rururu:~$ observe', 'trend feed loaded', 'boredom level 87%', 'verdict [<span class="warn">MEH</span>]'] },
       { title: 'shat_invent', lines: ['> shat:~$ prototype', 'idea buffer +1', 'satellite link OK', 'status [<span class="ok">BUILDING</span>]'] }
     ];
