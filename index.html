@@ -5867,7 +5867,7 @@
           '<img src="char-yomi.png" alt="観月ヨミ" onerror="this.style.display=\'none\'"></span>' +
           '<span><span class="yr-mono yr-badge-role">PALM READER</span><span class="yr-badge-name">観月ヨミ</span></span></div></div>' +
         '<h1 class="yr-title">あんたの手の星図</h1>' +
-        '<p class="yr-sub">左手の三つの線と、いちばん張っている星の丘</p>' +
+        '<p class="yr-sub">' + esc(r.hand || '左手') + 'の三つの線と、いちばん張っている星の丘</p>' +
       '</section>' +
       '<section class="yr-card yr-hud" style="padding:14px 12px;">' +
         palmSvg({ life: a.life, head: a.head, heart: a.heart, mount: a.mount }, { w: 150 }) +
@@ -5933,7 +5933,7 @@
     panel.innerHTML =
       '<div class="mono" style="font-size:9px;color:var(--c-yomi);letter-spacing:1px;margin-bottom:10px;">// PALM SCAN · CAMERA</div>' +
       '<div style="font-size:12px;line-height:1.8;color:var(--ink);margin:0 0 10px;font-weight:700;">写真はGoogleのAIで読み、このサイトには保存しません。</div>' +
-      '<div style="font-size:10px;line-height:1.7;color:var(--ink-soft);margin:0 0 12px;">左手の手のひらを、手の形の枠に合わせて撮ります。撮ったあと、送る前に写真を確かめられます。送るボタンを押すまで、写真はこの端末から出ません。</div>' +
+      '<div style="font-size:10px;line-height:1.7;color:var(--ink-soft);margin:0 0 12px;">手のひらを、手の形の枠に合わせて撮ります。後ろのカメラで自分の手のひらを見下ろして撮るなら右手、自撮りのカメラなら左手が枠に合います。撮ったあと、送る前に写真を確かめられます。送るボタンを押すまで、写真はこの端末から出ません。</div>' +
       (canCamera
         ? '<button class="reader-close-bottom mono" style="border-color:var(--c-yomi);color:var(--c-yomi);margin:0 0 8px;width:100%;" onclick="yomiPalmCameraOpen()">カメラを起動する</button>'
         : '<div style="font-size:11px;line-height:1.7;color:var(--ink);margin:0 0 10px;">このブラウザではカメラを使えないようです。選んで答える版で占ってください。</div>') +
@@ -5958,7 +5958,7 @@
         mask +
         '<div id="palmCamMsg" class="mono" style="position:absolute;left:0;right:0;bottom:8px;text-align:center;font-size:10px;color:#e9d5ff;">CAMERA STARTING...</div>' +
       '</div>' +
-      '<div style="font-size:10px;line-height:1.6;color:var(--ink-soft);margin:0 0 10px;">左手の手のひらをこちらに向け、指を軽く開いて枠に合わせてください。明るい場所で、顔やほかの人が写らないようにしてください。紫の四角の中だけを送ります。</div>' +
+      '<div style="font-size:10px;line-height:1.6;color:var(--ink-soft);margin:0 0 10px;"><b id="palmCamHand">' + (yomiPalmFacing === 'user' ? '左手' : '右手') + '</b>の手のひらを向け、指を軽く開いて、親指が右に来るように枠に合わせてください。明るい場所で、顔やほかの人が写らないようにしてください。紫の四角の中だけを送ります。</div>' +
       '<button id="palmCamShot" class="reader-close-bottom mono" style="border-color:var(--c-yomi);color:var(--c-yomi);margin:0 0 8px;width:100%;" onclick="yomiPalmCapture()" disabled>撮る</button>' +
       '<button class="reader-close-bottom mono" style="border-color:var(--line);color:var(--c-yomi);margin:0 0 8px;width:100%;" onclick="yomiPalmSwitchCamera()">カメラを切り替える</button>' +
       '<div class="mono" style="font-size:9px;color:var(--ink-soft);text-align:center;cursor:pointer;" onclick="yomiPalmCameraIntro()">← やめる</div>';
@@ -5981,6 +5981,9 @@
       // 自撮り側のカメラは、鏡のように見えるほうが合わせやすいので左右を反転して映す
       video.dataset.mirrored = settings.facingMode === 'user' ? '1' : '';
       video.style.transform = video.dataset.mirrored ? 'scaleX(-1)' : '';
+      // 鏡のように映すなら左手、そうでなければ右手が、親指が右の枠に合う
+      const handEl = document.getElementById('palmCamHand');
+      if (handEl) handEl.textContent = video.dataset.mirrored ? '左手' : '右手';
       video.srcObject = stream;
       await video.play().catch(() => {});
       msg.textContent = '';
@@ -6103,13 +6106,14 @@
       try { data = await res.json(); } catch (e) {}
       return { status: res.status, data };
     }).catch(() => ({ status: 0, data: null }));
+    const sentHand = p.mirrored ? 'left' : 'right';   // 枠（親指が右）に合うのは、自撮りなら左手、後ろのカメラなら右手
     yomiPalmForgetPhoto();    // 送ったら、このページの中からも写真を消す
     runBootOverlay(PALM_READ_LINES, '[ DONE ]', async () => {
       const panel = ensureYomiControlPanel();
       panel.innerHTML = '<div class="mono" style="font-size:10px;color:var(--c-yomi);text-align:center;padding:18px 0;">// ヨミが手を読んでいる...</div>';
       const { status, data } = await req;
       if (status === 200 && data && data.ok && data.reading) {
-        yomiPalmShowPhotoResult(data.reading);
+        yomiPalmShowPhotoResult(data.reading, sentHand);
       } else if (status === 200 && data && data.ok === false) {
         yomiPalmCameraProblem('線がよく見えなかったよ。明るいところで、手のひらを枠いっぱいに合わせて撮り直しておくれ。', true);
       } else if (status === 429) {
@@ -6124,12 +6128,13 @@
     });
   }
 
-  function yomiPalmShowPhotoResult(reading){
+  function yomiPalmShowPhotoResult(reading, hand){
     const a = reading && reading.answers;
     if (!a || !a.life || !a.head || !a.heart || !a.mount) { yomiPalmCameraProblem('うまく読めなかった。撮り直すか、選んで答える版で占っておくれ。', true); return; }
     const r = yomiPalmBuild(a);
     const seen = reading.seen || {};
     r.fromPhoto = true;
+    r.hand = hand === 'left' ? '左手' : '右手';
     if (reading.opening) r.opening = reading.opening;
     r.lines.forEach((l, i) => { l.seen = seen[['life', 'head', 'heart'][i]] || ''; });
     r.mountSeen = seen.mount || '';
@@ -7133,7 +7138,7 @@
     },
     'PRIVACY': {
       tag: '// PRIVACY', sub: 'プライバシーポリシー',
-      text: '当サイト(EternaLog)における、アクセス情報の取り扱いについて説明します。\n\n【アクセス解析について】\n当サイトは、Cloudflare Analyticsを利用しています。これはCookieを使用せず、個人を特定しない形で、アクセス数やページの閲覧状況などの集計情報のみを取得するものです。\n\nこのほか当サイトでは、サイトの改善のため、Cookieや個人を特定する情報を使わずに、ページの表示数・開かれたメニュー・ラジオの再生数・参照元のドメイン（例：google.com）などの集計情報のみを独自に記録しています。\n\nまた、当サイトはGoogle LLCが提供するアクセス解析ツール「Googleアナリティクス」を利用しています。Googleアナリティクスは、トラフィックデータの収集のためにCookieを使用しています。このデータは匿名で収集されており、個人を特定するものではありません。この機能は、ブラウザの設定でCookieを無効にすることで収集を拒否できます。また、Googleアナリティクス オプトアウト アドオン（https://tools.google.com/dlpage/gaoptout?hl=ja）を利用して無効にすることもできます。詳しくは、Googleのポリシーと規約（https://policies.google.com/technologies/partner-sites?hl=ja）をご確認ください。\n\n【広告について】\n当サイトは、第三者配信事業者(Googleを含む)による広告を掲載しています。これらの第三者配信事業者は、Cookieを使用して、ユーザーが当サイトや他のサイトにアクセスした際の情報に基づいて広告を配信することがあります。\n\nGoogleが使用するCookieにより、Googleおよびそのパートナーは、当サイトや他のインターネット上のサイトへのアクセス情報に基づいて広告を配信します。ユーザーは、<a href="https://adssettings.google.com/" target="_blank" rel="noopener noreferrer" style="color:var(--accent);text-decoration:underline;">Googleの広告設定ページ</a>でパーソナライズ広告を無効にできるほか、<a href="https://www.aboutads.info/choices/" target="_blank" rel="noopener noreferrer" style="color:var(--accent);text-decoration:underline;">www.aboutads.info</a>にアクセスすることで、第三者配信事業者によるCookieを使用したパーソナライズ広告の配信を無効にすることも可能です。\n\n【占い（ヨミの本格鑑定）でお預かりする情報について】\n本格鑑定では、生年月日・出生時刻・出生地をご入力いただきます。これらは鑑定の計算と鑑定文の作成のためだけに使用し、他の目的には使用しません。計算には運営者が開発した天体計算エンジン「LogiGrain」を、鑑定文の作成にはGoogleのAIサービス（Gemini API）を利用するため、これらのサービスに入力内容や計算結果を送信します。作成した鑑定結果（生年月日・出生地の表記を含みます）は、お支払いの確認と結果の再表示のため当サイトのサーバーに7日間保存し、その後自動的に削除します。また、同じ端末で結果を見返せるよう、お使いのブラウザ内にも鑑定結果を保存します（ブラウザの閲覧データを削除すると消えます）。お支払いは決済サービス「Stripe」を通じて行われ、クレジットカード情報を当サイトが受け取ったり保存したりすることはありません。\n\n【手相占い（カメラ版）の写真について】\nヨミの手相占いのカメラ版では、お使いの端末のカメラで左手の手のひらを撮影していただきます。撮影した写真は、まずお使いのブラウザの中で手のひらの中央だけに切り取り、指先（指紋のある部分）と手の形の外側は送らないよう取り除きます。切り取った写真は送る前の確認画面でお見せし、「この写真を送ってヨミに読んでもらう」を押した場合にのみ送信します。送らずに、カメラを使わない版（選んで答える版）で占うこともできます。\n\n送信した写真は、手相を読み取って鑑定文を作るためだけに使用し、他の目的には使用しません。読み取りにはGoogle LLC（アメリカ合衆国）が提供するAIサービス「Gemini API」を利用するため、写真を同社に送信します。写真はGoogleの設備で処理され、日本以外の国（アメリカ合衆国など）で処理される場合があります。当サイトはGemini APIを有料の利用条件で利用しており、この条件では、送信した写真がGoogleのサービスの改善に使われることはなく、不正な利用を検知するために一定の期間だけ記録されます。\n\nアメリカ合衆国には、日本の個人情報保護法のような包括的な連邦法はなく、分野ごとの法律や州法によって個人情報が保護されています。\n\n当サイトは、写真を当サイトのサーバーに保存せず、記録（ログ）にも残しません。お使いのブラウザにも保存せず、送信後はページの中からも消去します。鑑定結果もどこにも保存しません。なお、利用回数の上限を管理するため、接続元のIPアドレスをそのまま残さず、日付と組み合わせて変換した値を2日間だけ保存します。\n\n18歳未満の方は、保護者の方の了承を得てからご利用ください。\n\n【お問い合わせフォームについて】\nお問い合わせの際にご入力いただいたお名前・メールアドレス・お問い合わせ内容は、お問い合わせへの回答のためにのみ使用し、それ以外の目的での利用や、第三者への提供は行いません。\n\n【免責事項】\n当サイトのコンテンツは、AIによって生成された文章を含みます。内容の正確性については万全を期していますが、利用によって生じたいかなる損害についても、当サイトは責任を負いかねます。\n\n【お問い合わせ】\n本ポリシーに関するご質問は、CONTACTページよりご連絡ください。\n\n制定日:2026年7月17日(2026年7月28日、2026年9月21日、2026年10月18日、2026年12月7日、2026年12月14日改定)'
+      text: '当サイト(EternaLog)における、アクセス情報の取り扱いについて説明します。\n\n【アクセス解析について】\n当サイトは、Cloudflare Analyticsを利用しています。これはCookieを使用せず、個人を特定しない形で、アクセス数やページの閲覧状況などの集計情報のみを取得するものです。\n\nこのほか当サイトでは、サイトの改善のため、Cookieや個人を特定する情報を使わずに、ページの表示数・開かれたメニュー・ラジオの再生数・参照元のドメイン（例：google.com）などの集計情報のみを独自に記録しています。\n\nまた、当サイトはGoogle LLCが提供するアクセス解析ツール「Googleアナリティクス」を利用しています。Googleアナリティクスは、トラフィックデータの収集のためにCookieを使用しています。このデータは匿名で収集されており、個人を特定するものではありません。この機能は、ブラウザの設定でCookieを無効にすることで収集を拒否できます。また、Googleアナリティクス オプトアウト アドオン（https://tools.google.com/dlpage/gaoptout?hl=ja）を利用して無効にすることもできます。詳しくは、Googleのポリシーと規約（https://policies.google.com/technologies/partner-sites?hl=ja）をご確認ください。\n\n【広告について】\n当サイトは、第三者配信事業者(Googleを含む)による広告を掲載しています。これらの第三者配信事業者は、Cookieを使用して、ユーザーが当サイトや他のサイトにアクセスした際の情報に基づいて広告を配信することがあります。\n\nGoogleが使用するCookieにより、Googleおよびそのパートナーは、当サイトや他のインターネット上のサイトへのアクセス情報に基づいて広告を配信します。ユーザーは、<a href="https://adssettings.google.com/" target="_blank" rel="noopener noreferrer" style="color:var(--accent);text-decoration:underline;">Googleの広告設定ページ</a>でパーソナライズ広告を無効にできるほか、<a href="https://www.aboutads.info/choices/" target="_blank" rel="noopener noreferrer" style="color:var(--accent);text-decoration:underline;">www.aboutads.info</a>にアクセスすることで、第三者配信事業者によるCookieを使用したパーソナライズ広告の配信を無効にすることも可能です。\n\n【占い（ヨミの本格鑑定）でお預かりする情報について】\n本格鑑定では、生年月日・出生時刻・出生地をご入力いただきます。これらは鑑定の計算と鑑定文の作成のためだけに使用し、他の目的には使用しません。計算には運営者が開発した天体計算エンジン「LogiGrain」を、鑑定文の作成にはGoogleのAIサービス（Gemini API）を利用するため、これらのサービスに入力内容や計算結果を送信します。作成した鑑定結果（生年月日・出生地の表記を含みます）は、お支払いの確認と結果の再表示のため当サイトのサーバーに7日間保存し、その後自動的に削除します。また、同じ端末で結果を見返せるよう、お使いのブラウザ内にも鑑定結果を保存します（ブラウザの閲覧データを削除すると消えます）。お支払いは決済サービス「Stripe」を通じて行われ、クレジットカード情報を当サイトが受け取ったり保存したりすることはありません。\n\n【手相占い（カメラ版）の写真について】\nヨミの手相占いのカメラ版では、お使いの端末のカメラで手のひらを撮影していただきます。撮影した写真は、まずお使いのブラウザの中で手のひらの中央だけに切り取り、指先（指紋のある部分）と手の形の外側は送らないよう取り除きます。切り取った写真は送る前の確認画面でお見せし、「この写真を送ってヨミに読んでもらう」を押した場合にのみ送信します。送らずに、カメラを使わない版（選んで答える版）で占うこともできます。\n\n送信した写真は、手相を読み取って鑑定文を作るためだけに使用し、他の目的には使用しません。読み取りにはGoogle LLC（アメリカ合衆国）が提供するAIサービス「Gemini API」を利用するため、写真を同社に送信します。写真はGoogleの設備で処理され、日本以外の国（アメリカ合衆国など）で処理される場合があります。当サイトはGemini APIを有料の利用条件で利用しており、この条件では、送信した写真がGoogleのサービスの改善に使われることはなく、不正な利用を検知するために一定の期間だけ記録されます。\n\nアメリカ合衆国には、日本の個人情報保護法のような包括的な連邦法はなく、分野ごとの法律や州法によって個人情報が保護されています。\n\n当サイトは、写真を当サイトのサーバーに保存せず、記録（ログ）にも残しません。お使いのブラウザにも保存せず、送信後はページの中からも消去します。鑑定結果もどこにも保存しません。なお、利用回数の上限を管理するため、接続元のIPアドレスをそのまま残さず、日付と組み合わせて変換した値を2日間だけ保存します。\n\n18歳未満の方は、保護者の方の了承を得てからご利用ください。\n\n【お問い合わせフォームについて】\nお問い合わせの際にご入力いただいたお名前・メールアドレス・お問い合わせ内容は、お問い合わせへの回答のためにのみ使用し、それ以外の目的での利用や、第三者への提供は行いません。\n\n【免責事項】\n当サイトのコンテンツは、AIによって生成された文章を含みます。内容の正確性については万全を期していますが、利用によって生じたいかなる損害についても、当サイトは責任を負いかねます。\n\n【お問い合わせ】\n本ポリシーに関するご質問は、CONTACTページよりご連絡ください。\n\n制定日:2026年7月17日(2026年7月28日、2026年9月21日、2026年10月18日、2026年12月7日、2026年12月14日改定)'
     },
     'OPERATOR': {
       tag: '// OPERATOR', sub: '運営者情報',
